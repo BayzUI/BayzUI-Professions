@@ -1,0 +1,59 @@
+## Interface: 16001
+## Title: BayzUI - Professions
+## Title-enUS: BayzUI - Professions
+## Title-koKR: BayzUI - Professions
+## Title-deDE: BayzUI - Professions
+## Title-frFR: BayzUI - Professions
+## Title-esES: BayzUI - Professions
+## Title-esMX: BayzUI - Professions
+## Title-ruRU: BayzUI - Professions
+## Title-zhCN: BayzUI - Professions
+## Title-zhTW: BayzUI - Professions
+## Notes: Adds tabs for professions you have not learned to the profession window and lists their recipes. (8 languages) (/bzpr)
+## Notes-enUS: Adds tabs for professions you have not learned to the profession window and lists their recipes. (8 languages) (/bzpr)
+## Notes-koKR: 전문 기술 창 옆에 배우지 않은 전문 기술 탭을 추가하고 제작 목록을 보여줍니다. (8개 언어 지원) (/bzpr, /제조법, /전문기술)
+## Notes-deDE: Fügt dem Berufsfenster Reiter für nicht erlernte Berufe hinzu und zeigt deren Rezepte an. (/bzpr)
+## Notes-frFR: Ajoute des onglets pour les métiers non appris à la fenêtre des métiers et affiche leurs recettes. (/bzpr)
+## Notes-esES: Añade pestañas para las profesiones no aprendidas en la ventana de profesiones y muestra sus recetas. (/bzpr)
+## Notes-esMX: Añade pestañas para las profesiones no aprendidas en la ventana de profesiones y muestra sus recetas. (/bzpr)
+## Notes-ruRU: Добавляет вкладки неизученных профессий к окну профессий и показывает все их рецепты. (/bzpr)
+## Notes-zhCN: 在专业窗口旁添加未学专业的标签页并列出所有配方。(/bzpr)
+## Notes-zhTW: 在專業視窗旁新增未學專業的分頁並列出所有配方。(/bzpr)
+## X-License: GPL-3.0
+## X-Credits: Classic-DB (CMaNGOS, GPL-3.0)
+## X-Website: https://github.com/BayzUI/BayzUI-Professions
+## OptionalDeps: BayzUI-Data
+## Author: BayzUI
+## Version: 1.0.0
+## Category: BayzUI
+## SavedVariables: BayzUI_ProfessionsDB, BayzUI_SharedData, BayzUI_ShareStore_Professions
+## X-Donate: https://buymeacoffee.com/qqhrqqhr2
+## IconTexture: Interface\AddOns\BayzUI-Professions\Icon
+## AddonCompartmentFunc: BayzUI_Professions_OnAddonCompartmentClick
+## X-Curse-Project-ID: 1729781
+
+Libs\BayzUIGamePad\GamePad.lua
+Libs\BayzUISkin\Skin.lua
+Libs\BayzUIShare\Share.lua
+Libs\BayzUIWaypointArrow\WaypointArrow.lua
+Libs\BayzUISettings\Settings.lua
+Data\RecipeData.lua
+Data\VendorPrices.lua
+Data\FavorCrates.lua
+Data\CurrencyRewards.lua
+Data\Corrections.lua
+Core\Init.lua
+Core\UIKit.lua
+Core\Locales.lua
+Modules\RecipeIndex.lua
+Modules\QuickAction.lua
+Modules\DarkmoonPlan.lua
+Modules\DarkmoonMarketPlan.lua
+UI\RecipeBrowser.lua
+Modules\RecipeStatus.lua
+Modules\Leveling.lua
+Modules\DarkmoonAuctions.lua
+Modules\Favor.lua
+UI\LevelingPanel.lua
+UI\LanguageDropdown.lua
+UI\OptionsWindow.lua
