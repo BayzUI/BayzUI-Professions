@@ -300,15 +300,15 @@ end
 function QuickCraftAdvisor.hasModifierActive()
     local mod = QuickCraftAdvisor.resolveModifierSetting()
     if mod == "OFF" then return false end
-    if not (IsAltKeyDown and IsAltKeyDown()) then return false end
+    local alt = IsAltKeyDown and IsAltKeyDown() or false
     local ctrl = IsControlKeyDown and IsControlKeyDown() or false
     local shift = IsShiftKeyDown and IsShiftKeyDown() or false
     if mod == "CTRL" then
-        return ctrl and not shift
+        return ctrl and not alt and not shift
     elseif mod == "SHIFT" then
-        return shift and not ctrl
+        return shift and not alt and not ctrl
     else
-        return not ctrl and not shift
+        return alt and not ctrl and not shift
     end
 end
 

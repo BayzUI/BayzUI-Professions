@@ -67,6 +67,7 @@ function Leveling.BuildPlan(recipes, opts)
 
     local candidates, producers = {}, {}
     for _, r in ipairs(recipes or {}) do
+        if ns.SyncLiveRecipeReagents then ns.SyncLiveRecipeReagents(r) end
         local kind = usableKind(r)
         if kind and (kind == "learned" or not (ns.IsRecipeUnavailable and ns.IsRecipeUnavailable(r))) then
             candidates[#candidates + 1] = { r = r, kind = kind }
@@ -432,16 +433,56 @@ function Leveling.UsableFn(learned, includeTrainer, includeOther)
     end
 end
 
-function Leveling.Owned(item)
+local function safeCount(v)
+    if issecretvalue and issecretvalue(v) then return nil end
+    local n = tonumber(v)
+    if not n or n ~= n then return nil end
+    return max(0, floor(n))
+end
+
+function Leveling.OwnedLocal(item)
     local fn = ns.QueryItemCountSafe or (C_Item and C_Item.GetItemCount) or GetItemCount
-    if not fn then return 0 end
+    if not fn or not item then return 0 end
     local ok, n = pcall(fn, item, true)
-    return ok and tonumber(n) or 0
+    return (ok and safeCount(n)) or 0
+end
+
+function Leveling.OwnedStock(item)
+    local own = Leveling.OwnedLocal(item)
+    local bagsAPI = _G.BayzUI_BagsAPI
+    if type(bagsAPI) == "table" and type(bagsAPI.GetTotalItemCount) == "function" then
+        local ok, r1, r2, r3 = pcall(bagsAPI.GetTotalItemCount, item)
+        if ok and r1 ~= nil then
+            if type(r1) == "number" then
+                local total = safeCount(r1) or own
+                if total < own then total = own end
+                local alt = max(0, total - own)
+                if type(r3) == "number" then
+                    local explicitAlt = safeCount(r3)
+                    if explicitAlt then alt = explicitAlt end
+                end
+                return total, own, alt, true
+            elseif type(r1) == "table" then
+                local total = safeCount(r1.total or r1.count) or own
+                local ownVal = safeCount(r1.own or r1.self or r1.player) or own
+                if total < ownVal then total = ownVal end
+                local alt = safeCount(r1.alts or r1.alt) or max(0, total - ownVal)
+                return total, ownVal, alt, true
+            end
+        end
+    end
+    return own, own, 0, false
+end
+
+function Leveling.Owned(item)
+    return Leveling.OwnedLocal(item)
 end
 
 local reagentSet
 function Leveling.ReagentSet()
     if reagentSet then return reagentSet end
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
+    if type(ns.Data) ~= "table" or next(ns.Data) == nil then return {} end
     reagentSet = {}
     for _, prof in pairs(ns.Data or {}) do
         for _, r in ipairs(prof.recipes or {}) do
@@ -462,6 +503,36 @@ if ns.RecipeCatalogIndex and ns.RecipeCatalogIndex.onDataChanged then
     ns.RecipeCatalogIndex.onDataChanged(function() reagentSet = nil end)
 end
 
+local NEUTRAL_AH_NPCS = {
+    [8661] = true,
+    [9857] = true,
+    [9858] = true,
+    [15677] = true,
+    [15681] = true,
+}
+local NEUTRAL_AH_MAPS = {
+    [1434] = true,
+    [1446] = true,
+    [1452] = true,
+}
+local function detectNeutralAuction()
+    if type(UnitGUID) == "function" then
+        local ok, guid = pcall(UnitGUID, "npc")
+        if ok and type(guid) == "string" and not (type(issecretvalue) == "function" and issecretvalue(guid)) then
+            local id = guid:match("^Creature%-[^%-]+%-[^%-]+%-[^%-]+%-[^%-]+%-(%d+)%-")
+            if id and NEUTRAL_AH_NPCS[tonumber(id)] then return true end
+        end
+    end
+    if C_Map and type(C_Map.GetBestMapForUnit) == "function" then
+        local ok, mapID = pcall(C_Map.GetBestMapForUnit, "player")
+        if ok and type(mapID) == "number" and not (type(issecretvalue) == "function" and issecretvalue(mapID))
+            and NEUTRAL_AH_MAPS[mapID] then
+            return true
+        end
+    end
+    return false
+end
+
 local function marketKey()
     local realm = ns.RecipeStatus and ns.RecipeStatus.realmName and ns.RecipeStatus.realmName()
     if type(realm) ~= "string" then realm = GetRealmName and GetRealmName() or "?" end
@@ -477,7 +548,13 @@ local function marketKey()
     end
     return key
 end
+local function neutralMarketKey()
+    local realm = ns.RecipeStatus and ns.RecipeStatus.realmName and ns.RecipeStatus.realmName()
+    if type(realm) ~= "string" then realm = GetRealmName and GetRealmName() or "?" end
+    return tostring(realm) .. ":Neutral"
+end
 Prices.MarketKey = marketKey
+Prices.NeutralMarketKey = neutralMarketKey
 
 local function addonLoaded(name)
     local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
@@ -489,6 +566,33 @@ function Prices.TooltipScans()
     return addonLoaded("BayzUI-Tooltip") and type(_G.BayzUI_Tooltip) == "table"
         and type(_G.BayzUI_Tooltip.BeginAuctionHousePriceScan) == "function"
 end
+
+local STALE_LOCAL_AUCTION = 48 * 3600
+
+local function readCommunityPrice(item)
+    item = tonumber(item)
+    if not item or item <= 0 then return nil end
+    local share = _G.BayzUI_Share
+    if type(share) ~= "table" or type(share.GetCommunityPrice) ~= "function" then return nil end
+    local ok, a, b, c = pcall(share.GetCommunityPrice, item)
+    if not ok or a == nil then return nil end
+    local price, reporters, updatedAt
+    if type(a) == "table" then
+        price = tonumber(a.price or a.unit or a.median or a.p or a[1])
+        reporters = tonumber(a.reporters or a.count or a.n or a.voters or a[2]) or 1
+        updatedAt = tonumber(a.time or a.t or a.updatedAt or a.at or a[3])
+        if not updatedAt and tonumber(a.age) then
+            updatedAt = ((GetServerTime and GetServerTime()) or time()) - tonumber(a.age)
+        end
+    else
+        price = tonumber(a)
+        reporters = tonumber(b) or 1
+        updatedAt = tonumber(c)
+    end
+    if not price or price <= 0 then return nil end
+    return floor(price + 0.5), max(1, floor(reporters)), updatedAt
+end
+Prices.Community = readCommunityPrice
 
 function Prices.Auction(item, currentMarketOnly, market)
     local best, at, from, stock
@@ -521,6 +625,14 @@ function Prices.Auction(item, currentMarketOnly, market)
     if type(entry) == "table" then offer(entry.unit, entry.time, "bags") end
     local own = ns.DB and type(ns.DB.ahPrices) == "table" and ns.DB.ahPrices[marketID]
     if type(own) == "table" and type(own.items) == "table" then offer(own.items[item], own.t, "own") end
+    local nowTs = (GetServerTime and GetServerTime()) or (time and time()) or 0
+    local localStale = best ~= nil and at and at > 0 and nowTs > 0 and (nowTs - at) > STALE_LOCAL_AUCTION
+    if not best or localStale then
+        local cPrice, cReporters, cAt = readCommunityPrice(item)
+        if cPrice and cPrice > 0 then
+            return cPrice, cAt or nowTs, "community", nil, cReporters
+        end
+    end
     return best, at, from, stock
 end
 
@@ -536,10 +648,12 @@ function Prices.Vendor(item)
 end
 
 function Prices.Unit(item, currentMarketOnly, market)
-    local ah, vendor = Prices.Auction(item, currentMarketOnly, market), Prices.Vendor(item)
-    if vendor and ah and ns.VendorLimited and ns.VendorLimited[item] then return ah, "ah" end
+    local ah, _, ahFrom, _, ahReporters = Prices.Auction(item, currentMarketOnly, market)
+    local vendor = Prices.Vendor(item)
+    local ahSrc = (ahFrom == "community") and "community" or "ah"
+    if vendor and ah and ns.VendorLimited and ns.VendorLimited[item] then return ah, ahSrc, ahReporters end
     if vendor and (not ah or vendor <= ah) then return vendor, "vendor" end
-    if ah then return ah, "ah" end
+    if ah then return ah, ahSrc, ahReporters end
     return nil
 end
 
@@ -560,8 +674,20 @@ function Prices.Status()
     return at, src
 end
 
-local scan = { busy = false, open = false, listeners = {} }
+local scan = { busy = false, open = false, neutral = false, listeners = {} }
 Prices.scan = scan
+
+function Prices.IsNeutralAuction()
+    if not Prices.AuctionOpen() then return false end
+    if scan.neutral then return true end
+    if detectNeutralAuction() then scan.neutral = true; return true end
+    return false
+end
+local function activeMarketKey()
+    if Prices.IsNeutralAuction() then return neutralMarketKey() end
+    return marketKey()
+end
+Prices.ActiveMarketKey = activeMarketKey
 
 function Prices.OnChanged(fn) scan.listeners[#scan.listeners + 1] = fn end
 local function changed()
@@ -577,47 +703,105 @@ end
 local reader = CreateFrame("Frame")
 reader:Hide()
 local profileTime = type(debugprofilestop) == "function" and debugprofilestop or nil
-local AUCTION_READ_MS = 2
-local AUCTION_BATCH = profileTime and 800 or 150
+local AUCTION_READ_MS = 8
+local AUCTION_BATCH = profileTime and 2400 or 400
 local function finish(found)
     reader:Hide()
-    scan.busy, scan.waiting = false, nil
+    local targetMarket = scan.market or activeMarketKey()
+    scan.busy, scan.waiting, scan.pending, scan.requested, scan.retryPass, scan.waitTicks, scan.market = false, nil, nil, nil, nil, nil, nil
     if found and next(found) and ns.DB then
         ns.DB.ahPrices = type(ns.DB.ahPrices) == "table" and ns.DB.ahPrices or {}
         local count = 0
         for _ in pairs(found) do count = count + 1 end
-        ns.DB.ahPrices[marketKey()] = { t = (GetServerTime and GetServerTime()) or time(), items = found }
+        ns.DB.ahPrices[targetMarket] = { t = (GetServerTime and GetServerTime()) or time(), items = found }
         scan.lastCount = count
     end
     changed()
 end
 
-reader:SetScript("OnUpdate", function()
-    local api = C_AuctionHouse
-    local wanted, found = Leveling.ReagentSet(), scan.found
-    local started = profileTime and profileTime()
-    local first = scan.index
-    local last = min(first + AUCTION_BATCH, scan.total) - 1
-    for index = first, last do
-        local ok, _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = pcall(api.GetReplicateItemInfo, index)
-        itemID, count, buyout = tonumber(itemID), tonumber(count) or 0, tonumber(buyout) or 0
-        if ok and itemID and wanted[itemID] and buyout > 0 then
+local function scanRow(api, wanted, found, index)
+    local ok, _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID, hasAllInfo = pcall(api.GetReplicateItemInfo, index)
+    if not ok then return false end
+    itemID, count, buyout = tonumber(itemID), tonumber(count) or 0, tonumber(buyout) or 0
+    if itemID and buyout > 0 and count > 0 then
+        if wanted[itemID] then
             local unit = max(1, floor(buyout / max(1, count)))
             if not found[itemID] or unit < found[itemID] then found[itemID] = unit end
         end
-        scan.index = index + 1
-        if started and (scan.index - first) % 8 == 0 and profileTime() - started >= AUCTION_READ_MS then break end
+        return true
     end
-    if scan.index >= scan.total then finish(found) end
+    if not itemID or hasAllInfo == false then
+        if itemID and wanted[itemID] and C_Item and C_Item.RequestLoadItemDataByID then
+            scan.requested = scan.requested or {}
+            if not scan.requested[itemID] then
+                scan.requested[itemID] = true
+                pcall(C_Item.RequestLoadItemDataByID, itemID)
+            end
+        end
+        return (itemID ~= nil and not wanted[itemID])
+    end
+    return true
+end
+
+reader:SetScript("OnUpdate", function()
+    local api = C_AuctionHouse
+    if not (api and api.GetReplicateItemInfo) then finish(scan.found) return end
+    local wanted, found = Leveling.ReagentSet(), scan.found
+    local started = profileTime and profileTime()
+    if scan.retryAt then
+        if (GetTime and GetTime() or 0) < scan.retryAt then return end
+        scan.retryAt = nil
+    end
+    if scan.retryList then
+        local list = scan.retryList
+        local pos = scan.retryPos or 1
+        local total = #list
+        local steps = 0
+        while pos <= total do
+            scanRow(api, wanted, found, list[pos])
+            pos = pos + 1
+            steps = steps + 1
+            if started and steps % 16 == 0 and profileTime() - started >= AUCTION_READ_MS then break end
+            if not started and steps >= AUCTION_BATCH then break end
+        end
+        scan.retryPos = pos
+        if pos > total then
+            scan.retryList = nil
+            finish(found)
+        end
+        return
+    end
+    local first = scan.index
+    local last = min(first + AUCTION_BATCH, scan.total) - 1
+    for index = first, last do
+        if not scanRow(api, wanted, found, index) then
+            scan.pending = scan.pending or {}
+            scan.pending[#scan.pending + 1] = index
+        end
+        scan.index = index + 1
+        if started and (scan.index - first) % 16 == 0 and profileTime() - started >= AUCTION_READ_MS then break end
+    end
+    if scan.index >= scan.total then
+        if scan.pending and #scan.pending > 0 and not scan.retryPass then
+            scan.retryPass = 1
+            scan.retryList, scan.retryPos = scan.pending, 1
+            scan.pending = nil
+            scan.retryAt = (GetTime and GetTime() or 0) + 0.35
+            return
+        end
+        finish(found)
+    end
 end)
 
 local function readList()
     scan.waiting = nil
+    scan.market = scan.market or activeMarketKey()
     local api = C_AuctionHouse
     local ok, total = pcall(api.GetNumReplicateItems)
     total = ok and tonumber(total) or 0
     if total <= 0 then finish(nil) return end
     scan.index, scan.total, scan.found = 0, total, {}
+    scan.pending, scan.requested, scan.retryPass, scan.retryList, scan.retryPos, scan.retryAt = nil, nil, nil, nil, nil, nil
     reader:Show()
 end
 
@@ -631,6 +815,7 @@ function Prices.Scan()
     if not (api and api.ReplicateItems and api.GetNumReplicateItems and api.GetReplicateItemInfo) then return nil, "noapi" end
     if scan.busy then return "own" end
     scan.busy = true
+    scan.market = activeMarketKey()
     local now = (GetServerTime and GetServerTime()) or time()
     local okCount, cached = pcall(api.GetNumReplicateItems)
 
@@ -651,10 +836,24 @@ function Prices.Scan()
             C_Timer.After(0.5, request)
             return
         end
-        scan.requestedAt, scan.waiting = now, true
+        scan.requestedAt, scan.waiting, scan.waitTicks = now, true, 0
         pcall(api.ReplicateItems)
 
-        C_Timer.After(4, function() if scan.waiting then readList() end end)
+        local function pollWait()
+            if not scan.waiting then return end
+            local okN, n = pcall(api.GetNumReplicateItems)
+            if okN and (tonumber(n) or 0) > 0 then
+                readList()
+                return
+            end
+            scan.waitTicks = (scan.waitTicks or 0) + 1
+            if scan.waitTicks < 6 and Prices.AuctionOpen() then
+                C_Timer.After(2.5, pollWait)
+            else
+                finish(nil)
+            end
+        end
+        C_Timer.After(2.5, pollWait)
     end
     request()
     return "own"
@@ -667,8 +866,9 @@ end
 events:SetScript("OnEvent", function(_, event)
     if event == "AUCTION_HOUSE_SHOW" then
         scan.open = true
+        scan.neutral = detectNeutralAuction()
 
-        if not Prices.TooltipScans() and ns.DB and (ns.DB.levelUsed or ns.DB.onlyProfit) then
+        if not scan.neutral and not Prices.TooltipScans() and ns.DB and (ns.DB.levelUsed or ns.DB.onlyProfit) then
             local now = (GetServerTime and GetServerTime()) or time()
             local own = type(ns.DB.ahPrices) == "table" and ns.DB.ahPrices[marketKey()]
             if not (type(own) == "table" and now - (tonumber(own.t) or 0) < 900) then
@@ -679,7 +879,8 @@ events:SetScript("OnEvent", function(_, event)
         for _, delay in ipairs({ 6, 15, 30 }) do C_Timer.After(delay, changed) end
     elseif event == "AUCTION_HOUSE_CLOSED" then
         scan.open = false
-        if scan.busy and not reader:IsShown() then scan.busy, scan.waiting = false, nil end
+        scan.neutral = false
+        if scan.busy and not reader:IsShown() then scan.busy, scan.waiting, scan.market = false, nil, nil end
         changed()
     elseif event == "REPLICATE_ITEM_LIST_UPDATE" then
         if scan.waiting then readList() end
@@ -692,6 +893,7 @@ local productIndex
 local spellIndex
 
 function CraftCost.BuildIndex()
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
     local index, spells = {}, {}
     for _, prof in pairs(type(ns.Data) == "table" and ns.Data or {}) do
         for _, r in ipairs(type(prof) == "table" and type(prof.recipes) == "table" and prof.recipes or {}) do
@@ -712,12 +914,19 @@ function CraftCost.BuildIndex()
     productIndex, spellIndex = index, spells
     return index
 end
-pcall(CraftCost.BuildIndex)
+local function ensureCostIndex()
+    if productIndex and spellIndex then return end
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
+    if type(ns.Data) == "table" and next(ns.Data) ~= nil then
+        pcall(CraftCost.BuildIndex)
+    end
+end
 if ns.RecipeCatalogIndex and ns.RecipeCatalogIndex.onDataChanged then
-    ns.RecipeCatalogIndex.onDataChanged(function() pcall(CraftCost.BuildIndex) end)
+    ns.RecipeCatalogIndex.onDataChanged(function() productIndex, spellIndex = nil, nil end)
 end
 
 local function recipeCost(r, depth, seen)
+    if ns.SyncLiveRecipeReagents then ns.SyncLiveRecipeReagents(r) end
     local total, missing = 0, 0
     if not seen.market then seen.market = Prices.MarketKey and Prices.MarketKey() end
     for _, rg in ipairs(r[R_REAG]) do
@@ -735,6 +944,7 @@ local function recipeCost(r, depth, seen)
 end
 
 function CraftCost.Recipes(item)
+    ensureCostIndex()
     return productIndex and productIndex[item]
 end
 
@@ -753,17 +963,34 @@ function CraftCost.Unit(item, depth, seen)
 end
 
 CraftCost.AUCTION_CUT = 0.05
+
+function CraftCost.ROI(profit, cost)
+    profit, cost = tonumber(profit), tonumber(cost)
+    if not profit or not cost or cost <= 0 then return nil end
+    local raw = (profit / cost) * 100
+    local rounded = raw >= 0 and floor(raw + 0.5) or -floor(-raw + 0.5)
+    if rounded == 0 then rounded = 0 end
+    if rounded > 9999 then rounded = 9999
+    elseif rounded < -9999 then rounded = -9999 end
+    return rounded
+end
+
 local profitCache, profitAt = {}, {}
 local NO_PROFIT = {}
+function ns.InvalidateCraftCostCache()
+    wipe(profitCache)
+    wipe(profitAt)
+end
 function CraftCost.Profit(r)
     if type(r) ~= "table" then return nil end
+    if ns.SyncLiveRecipeReagents then ns.SyncLiveRecipeReagents(r) end
     local now = GetTime and GetTime() or 0
     local hit = profitCache[r]
     if hit and now - (profitAt[r] or 0) < 60 then
         if hit == NO_PROFIT then return nil end
-        return hit[1], hit[2], hit[3]
+        return hit[1], hit[2], hit[3], hit[4]
     end
-    local profit, sale, cost
+    local profit, sale, cost, roi
     local item = tonumber(r[R_ITEM])
     if item and item > 0 and type(r[R_REAG]) == "table" and #r[R_REAG] > 0 then
         local ah = Prices.Auction(item)
@@ -774,12 +1001,13 @@ function CraftCost.Profit(r)
                 sale = floor(ah * qty * (1 - CraftCost.AUCTION_CUT) + 0.5)
                 cost = floor(unit * qty + 0.5)
                 profit = sale - cost
+                roi = CraftCost.ROI(profit, cost)
             end
         end
     end
-    profitCache[r] = profit and { profit, sale, cost } or NO_PROFIT
+    profitCache[r] = profit and { profit, sale, cost, roi } or NO_PROFIT
     profitAt[r] = now
-    return profit, sale, cost
+    return profit, sale, cost, roi
 end
 
 function CraftCost.ForgetProfits() profitCache, profitAt = {}, {} end
@@ -817,14 +1045,44 @@ Leveling.Money = money
 local function costLine(label, cost, missing)
     if not label or not cost or cost <= 0 then return nil end
     local text = "|cffA7B9C5" .. label .. "|r " .. money(cost)
-    if missing > 0 then
+    if missing and missing > 0 then
         text = text .. " |cff8398A6" .. ns.L.craftCostMissing:format(missing) .. "|r"
     end
     return text
 end
 
+local function profitSuffix(item, unitCost, missing)
+    if not item or item <= 0 or not unitCost or unitCost <= 0 or (missing and missing > 0) then return nil end
+    local ah = Prices.Auction(item)
+    if not ah or ah <= 0 then return nil end
+    local sale = floor(ah * (1 - CraftCost.AUCTION_CUT) + 0.5)
+    local cost = floor(unitCost + 0.5)
+    if cost <= 0 then return nil end
+    local profit = sale - cost
+    local roi = CraftCost.ROI(profit, cost)
+    local label = (ns.L and (ns.L.craftNetProfit or ns.L.craftProfit)) or (ns.IS_KO and "제작 순익" or "Net profit")
+    local color, sign, absVal
+    if profit > 0 then
+        color, sign, absVal = "|cff7ddc8a", "+", profit
+    elseif profit < 0 then
+        color, sign, absVal = "|cffEA837E", "-", -profit
+    else
+        color, sign, absVal = "|cffA7B9C5", "", 0
+    end
+    local pctText = ""
+    if roi ~= nil then
+        pctText = " (" .. (roi > 0 and ("+" .. roi .. "%") or (roi .. "%")) .. ")"
+    end
+    return "  ·  |cffA7B9C5" .. label .. "|r " .. color .. sign .. money(absVal, true) .. pctText .. "|r"
+end
+CraftCost.ProfitSuffix = profitSuffix
+
 function CraftCost.Line(item)
-    return costLine(ns.L and ns.L.craftCostPerItem, CraftCost.Unit(item, 1))
+    local cost, missing = CraftCost.Unit(item, 1)
+    local line = costLine(ns.L and ns.L.craftCostPerItem, cost, missing)
+    if not line then return nil end
+    local suffix = profitSuffix(item, cost, missing)
+    return suffix and (line .. suffix) or line
 end
 
 function CraftCost.OfRecipe(r)
@@ -837,13 +1095,17 @@ function CraftCost.OfRecipe(r)
 end
 
 function CraftCost.SpellLine(spell)
+    ensureCostIndex()
     local L = ns.L
     local r = L and spellIndex and spellIndex[spell]
     if not r then return nil end
     local item = tonumber(r[R_ITEM])
     if item and item > 0 then
         local unit, missing = recipeCost(r, 1, { [item] = true })
-        return costLine(L.craftCostPerItem, unit, missing)
+        local line = costLine(L.craftCostPerItem, unit, missing)
+        if not line then return nil end
+        local suffix = profitSuffix(item, unit, missing)
+        return suffix and (line .. suffix) or line
     end
     return costLine(L.craftCost, CraftCost.OfRecipe(r))
 end
@@ -859,6 +1121,7 @@ end
 
 function ns.HasCraftCost(kind, id)
     if not ns.DB or ns.DB.craftCostTooltip == false then return false end
+    ensureCostIndex()
     if kind == "spell" then return spellIndex and spellIndex[id] ~= nil end
     return productIndex and productIndex[id] ~= nil
 end
@@ -906,4 +1169,401 @@ if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Spell, function(tooltip, data)
         pcall(CraftCost.OnSpellTooltip, tooltip, data)
     end)
+end
+
+-- Cross-addon shopping cart & reagent source bridge
+local FISH_ITEMS = {
+    [4603] = true, [6289] = true, [6291] = true, [6303] = true, [6308] = true,
+    [6317] = true, [6358] = true, [6359] = true, [6361] = true, [6362] = true,
+    [6522] = true, [8365] = true, [12238] = true, [13422] = true, [13754] = true,
+    [13755] = true, [13756] = true, [13757] = true, [13758] = true, [13759] = true,
+    [13760] = true, [13888] = true, [13889] = true, [13890] = true, [13893] = true,
+    [19807] = true, [21071] = true, [21153] = true,
+}
+
+local CHAT_PREFIX = "|cffeba86aBayzUI - Professions|r: "
+
+function ns.IsFishReagent(itemID)
+    if issecretvalue and issecretvalue(itemID) then return false end
+    local id = tonumber(itemID)
+    if not id or id <= 0 then return false end
+    local fishAPI = _G.BayzUI_FishingAPI
+    if type(fishAPI) == "table" then
+        local checkFn = type(fishAPI.IsFish) == "function" and fishAPI.IsFish
+            or (type(fishAPI.HasFish) == "function" and fishAPI.HasFish)
+        if checkFn then
+            local ok, res = pcall(checkFn, id)
+            if ok and type(res) == "boolean" then return res end
+        end
+    end
+    return FISH_ITEMS[id] == true
+end
+
+function ns.IsAuctionReagent(itemID, source)
+    if source == "vendor" and not (ns.VendorLimited and ns.VendorLimited[itemID]) then
+        return false
+    end
+    return true
+end
+
+function ns.SendMissingToAuctionCart(missingItems)
+    local L = ns.L or {}
+    local bagsAPI = _G.BayzUI_BagsAPI
+    if type(bagsAPI) ~= "table" or type(bagsAPI.AddToAuctionCart) ~= "function" then
+        local msg = L.auctionCartNoBags or "BayzUI - Bags is not loaded; cannot add items to the auction cart."
+        if print then print(CHAT_PREFIX .. msg) end
+        return false, "no_bags"
+    end
+    local payload = {}
+    for _, entry in ipairs(type(missingItems) == "table" and missingItems or {}) do
+        local id = type(entry) == "table" and tonumber(entry.itemID)
+        local cnt = type(entry) == "table" and floor(tonumber(entry.count) or 0)
+        if id and id > 0 and cnt and cnt > 0 then
+            local itemName = entry.name
+            if type(itemName) ~= "string" or itemName == "" then
+                itemName = (ns.ItemName and ns.ItemName(id)) or ("#" .. tostring(id))
+            end
+            payload[#payload + 1] = {
+                itemID = id,
+                name = itemName,
+                count = cnt,
+                source = "BayzUI-Professions",
+            }
+        end
+    end
+    if #payload == 0 then
+        local msg = L.auctionCartEmpty or "No missing auction house reagents to add."
+        if print then print(CHAT_PREFIX .. msg) end
+        return false, "empty"
+    end
+    local ok, added = pcall(bagsAPI.AddToAuctionCart, payload)
+    if not ok then return false, "error" end
+    local count = added == nil and #payload or (tonumber(added) or 0)
+    if count <= 0 then
+        local msg = L.auctionCartEmpty or "No missing auction house reagents to add."
+        if print then print(CHAT_PREFIX .. msg) end
+        return false, 0
+    end
+    if added == nil and print then
+        local fmt = L.auctionCartAdded or "Added %d missing reagents to the auction cart."
+        print(CHAT_PREFIX .. fmt:format(count))
+    end
+    return true, count
+end
+
+function ns.ShowReagentSource(itemID, itemName)
+    if issecretvalue and (issecretvalue(itemID) or issecretvalue(itemName)) then return false, "secret" end
+    local id = tonumber(itemID)
+    local name = (type(itemName) == "string" and itemName ~= "") and itemName
+        or (id and ns.ItemName and ns.ItemName(id)) or nil
+
+    if id and id > 0 and ns.IsFishReagent(id) then
+        local fishAPI = _G.BayzUI_FishingAPI
+        if type(fishAPI) == "table" and type(fishAPI.ShowFish) == "function" then
+            local ok, res = pcall(fishAPI.ShowFish, id)
+            if ok and res ~= false then return true, "fishing" end
+        end
+    end
+
+    local mapAPI = _G.BayzUIMapFinderAPI
+    if type(mapAPI) == "table" and type(mapAPI.ShowItemSource) == "function" and id and id > 0 then
+        local ok, res = pcall(mapAPI.ShowItemSource, id, name)
+        if ok and res ~= false then return true, "mapfinder" end
+    end
+
+    if name and name ~= "" then
+        local browser = ns.RecipeBrowserWindow
+        if browser and type(browser.launchInMapFinder) == "function" then
+            if browser.launchInMapFinder(name) then return true, "mapfinder_slash" end
+        elseif SlashCmdList and type(SlashCmdList.BAYZUIMAPFINDER) == "function" then
+            if WorldMapFrame and not WorldMapFrame:IsShown() and C_Map and C_Map.OpenWorldMap
+                and not (InCombatLockdown and InCombatLockdown()) then
+                pcall(C_Map.OpenWorldMap)
+            end
+            SlashCmdList.BAYZUIMAPFINDER(name)
+            return true, "mapfinder_slash"
+        end
+    end
+
+    local L = ns.L or {}
+    local fmt = L.reagentSourceNone or "%s: No Fishing or MapFinder addon is loaded to show this reagent's source."
+    if print then print(CHAT_PREFIX .. fmt:format(name or ("#" .. tostring(id or "?")))) end
+    return false, "unavailable"
+end
+
+-- Multi-recipe Craft Queue (persisted in SavedVariables ns.DB.craftQueue)
+local CraftQueue = ns.CraftQueue or {}
+ns.CraftQueue = CraftQueue
+CraftQueue.listeners = CraftQueue.listeners or {}
+
+local MAX_QUEUE_COUNT = 9999
+
+function CraftQueue.OnChanged(fn)
+    if type(fn) == "function" then CraftQueue.listeners[#CraftQueue.listeners + 1] = fn end
+end
+
+local function notifyQueueChanged()
+    for _, fn in ipairs(CraftQueue.listeners) do pcall(fn) end
+end
+
+local function ensureQueueTable()
+    if not ns.DB and ns.InitDB then ns.InitDB() end
+    if type(ns.DB) ~= "table" then ns.DB = {} end
+    if type(ns.DB.craftQueue) ~= "table" then ns.DB.craftQueue = {} end
+    return ns.DB.craftQueue
+end
+
+function CraftQueue.List()
+    return ensureQueueTable()
+end
+
+function CraftQueue.Find(spellID)
+    spellID = tonumber(spellID)
+    if not spellID then return nil end
+    local list = ensureQueueTable()
+    for index, entry in ipairs(list) do
+        if type(entry) == "table" and tonumber(entry.spellID) == spellID then
+            return index, entry
+        end
+    end
+    return nil
+end
+
+function CraftQueue.CountOf(spellID)
+    local _, entry = CraftQueue.Find(spellID)
+    return entry and (tonumber(entry.count) or 0) or 0
+end
+
+function CraftQueue.TotalRecipes()
+    local list = ensureQueueTable()
+    local n = 0
+    for _, entry in ipairs(list) do
+        if type(entry) == "table" and (tonumber(entry.count) or 0) > 0 then n = n + 1 end
+    end
+    return n
+end
+
+function CraftQueue.TotalCrafts()
+    local list = ensureQueueTable()
+    local total = 0
+    for _, entry in ipairs(list) do
+        if type(entry) == "table" then
+            local c = floor(tonumber(entry.count) or 0)
+            if c > 0 then total = total + c end
+        end
+    end
+    return total
+end
+
+function CraftQueue.ResolveRecipe(spellID, profID)
+    spellID = tonumber(spellID)
+    if not spellID or spellID <= 0 then return nil, nil end
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
+    local idx = ns.RecipeCatalogIndex
+    local r = idx and type(idx.findSpell) == "function" and idx.findSpell(spellID) or nil
+    if not r and type(ns.Data) == "table" then
+        for skill, prof in pairs(ns.Data) do
+            for _, row in ipairs(type(prof) == "table" and prof.recipes or {}) do
+                if row[R_SPELL] == spellID then return row, skill end
+            end
+        end
+        return nil, nil
+    end
+    local owner = profID
+    if r and ns.ResolveRecipeProfessionKey then
+        local map = ns.ResolveRecipeProfessionKey()
+        if type(map) == "table" and map[r] then owner = map[r] end
+    end
+    return r, owner
+end
+
+function CraftQueue.Add(spellID, delta, profID)
+    spellID = tonumber(spellID)
+    delta = floor(tonumber(delta) or 1)
+    if not spellID or spellID <= 0 or delta == 0 then return 0 end
+    local list = ensureQueueTable()
+    local index, entry = CraftQueue.Find(spellID)
+    if entry then
+        local nextCount = min(MAX_QUEUE_COUNT, floor((tonumber(entry.count) or 0) + delta))
+        if nextCount <= 0 then
+            table.remove(list, index)
+            notifyQueueChanged()
+            return 0
+        end
+        entry.count = nextCount
+        if profID and not entry.profID then entry.profID = profID end
+        notifyQueueChanged()
+        return nextCount
+    elseif delta > 0 then
+        local resolvedCount = min(MAX_QUEUE_COUNT, delta)
+        if not profID then
+            local _, owner = CraftQueue.ResolveRecipe(spellID)
+            profID = owner
+        end
+        list[#list + 1] = { spellID = spellID, profID = profID, count = resolvedCount }
+        notifyQueueChanged()
+        return resolvedCount
+    end
+    return 0
+end
+
+function CraftQueue.SetCount(spellID, count, profID)
+    spellID = tonumber(spellID)
+    count = floor(tonumber(count) or 0)
+    if not spellID or spellID <= 0 then return 0 end
+    local list = ensureQueueTable()
+    local index, entry = CraftQueue.Find(spellID)
+    if count <= 0 then
+        if index then
+            table.remove(list, index)
+            notifyQueueChanged()
+        end
+        return 0
+    end
+    count = min(MAX_QUEUE_COUNT, count)
+    if entry then
+        entry.count = count
+        if profID then entry.profID = profID end
+    else
+        if not profID then
+            local _, owner = CraftQueue.ResolveRecipe(spellID)
+            profID = owner
+        end
+        list[#list + 1] = { spellID = spellID, profID = profID, count = count }
+    end
+    notifyQueueChanged()
+    return count
+end
+
+function CraftQueue.Remove(spellID)
+    local index = CraftQueue.Find(spellID)
+    if not index then return false end
+    table.remove(ensureQueueTable(), index)
+    notifyQueueChanged()
+    return true
+end
+
+function CraftQueue.Clear()
+    local list = ensureQueueTable()
+    if #list == 0 then return false end
+    for i = #list, 1, -1 do list[i] = nil end
+    notifyQueueChanged()
+    return true
+end
+
+function CraftQueue.Aggregate()
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
+    local list = ensureQueueTable()
+    local needMap, order, usedBy = {}, {}, {}
+    local entries = {}
+    local totalCrafts, totalCost, totalMissingCost, totalSale, totalProfit = 0, 0, 0, 0, 0
+    local missingPriceCount, pricedProfits = 0, 0
+
+    for _, entry in ipairs(list) do
+        local spellID = type(entry) == "table" and tonumber(entry.spellID)
+        local qty = type(entry) == "table" and floor(tonumber(entry.count) or 0) or 0
+        if spellID and qty > 0 then
+            local r, profID = CraftQueue.ResolveRecipe(spellID, entry.profID)
+            if r then
+                entry.profID = profID or entry.profID
+                totalCrafts = totalCrafts + qty
+                local rProfit, rSale, rCost, rRoi = CraftCost.Profit(r)
+                if rProfit ~= nil then
+                    totalProfit = totalProfit + rProfit * qty
+                    totalSale = totalSale + (rSale or 0) * qty
+                    pricedProfits = pricedProfits + 1
+                end
+                entries[#entries + 1] = {
+                    entry = entry,
+                    spellID = spellID,
+                    profID = profID,
+                    recipe = r,
+                    count = qty,
+                    profit = rProfit and (rProfit * qty) or nil,
+                    sale = rSale and (rSale * qty) or nil,
+                    cost = rCost and (rCost * qty) or nil,
+                    roi = rRoi,
+                }
+                if ns.SyncLiveRecipeReagents then ns.SyncLiveRecipeReagents(r) end
+                local rgList = (ns.ReagentCorrections and ns.ReagentCorrections[spellID]) or r[R_REAG] or {}
+                for _, rg in ipairs(rgList) do
+                    local id, per = tonumber(rg[1]), tonumber(rg[2]) or 1
+                    if id and id > 0 and per > 0 then
+                        if not needMap[id] then
+                            order[#order + 1] = id
+                            needMap[id] = 0
+                            usedBy[id] = {}
+                        end
+                        needMap[id] = needMap[id] + per * qty
+                        usedBy[id][#usedBy[id] + 1] = { recipe = r, count = qty, per = per }
+                    end
+                end
+            end
+        end
+    end
+
+    local reagents, missingAH = {}, {}
+    local hasAltAPI = type(_G.BayzUI_BagsAPI) == "table" and type(_G.BayzUI_BagsAPI.GetTotalItemCount) == "function"
+    for _, id in ipairs(order) do
+        local need = needMap[id]
+        local totalHave, ownHave, altHave, usedAltAPI = Leveling.OwnedStock(id)
+        local missing = max(0, need - totalHave)
+        local unit, src = Prices.Unit(id)
+        local cost = unit and (need * unit) or nil
+        local missCost = unit and (missing * unit) or nil
+        if cost then totalCost = totalCost + cost end
+        if missCost then totalMissingCost = totalMissingCost + missCost end
+        if missing > 0 and not unit then missingPriceCount = missingPriceCount + 1 end
+        local itemName = (ns.ItemName and ns.ItemName(id)) or ("#" .. tostring(id))
+        local row = {
+            itemID = id,
+            name = itemName,
+            need = need,
+            have = totalHave,
+            own = ownHave,
+            alt = altHave,
+            hasAltSource = usedAltAPI,
+            missing = missing,
+            unit = unit,
+            source = src,
+            cost = cost,
+            missingCost = missCost,
+            usedBy = usedBy[id],
+            isFish = ns.IsFishReagent(id),
+        }
+        reagents[#reagents + 1] = row
+        if missing > 0 and ns.IsAuctionReagent(id, src) then
+            missingAH[#missingAH + 1] = {
+                itemID = id,
+                name = itemName,
+                count = missing,
+                source = "BayzUI-Professions",
+            }
+        end
+    end
+
+    table.sort(reagents, function(a, b)
+        if (a.missing > 0) ~= (b.missing > 0) then return a.missing > 0 end
+        local ac, bc = a.missingCost or 0, b.missingCost or 0
+        if ac ~= bc then return ac > bc end
+        return a.itemID < b.itemID
+    end)
+
+    return {
+        entries = entries,
+        reagents = reagents,
+        missingAH = missingAH,
+        totalCrafts = totalCrafts,
+        totalCost = totalCost,
+        totalMissingCost = totalMissingCost,
+        totalSale = totalSale,
+        totalProfit = pricedProfits > 0 and totalProfit or nil,
+        missingPriceCount = missingPriceCount,
+        hasAltAPI = hasAltAPI,
+    }
+end
+
+function CraftQueue.SendMissingToCart()
+    local agg = CraftQueue.Aggregate()
+    return ns.SendMissingToAuctionCart(agg.missingAH)
 end

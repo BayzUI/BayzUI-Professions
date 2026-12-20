@@ -32,7 +32,10 @@ end
 
 local function complete(job, closed)
     query = nil
-    if job.completed > 0 and Prices.MarketKey() == job.market then
+    local matches = job.neutral
+        and (Prices.NeutralMarketKey and Prices.NeutralMarketKey() == job.market)
+        or (not job.neutral and Prices.MarketKey() == job.market)
+    if job.completed > 0 and matches then
         ns.DB.darkmoonMarket = ns.DB.darkmoonMarket or {}
         ns.DB.darkmoonMarket[job.market] = { items = job.items, time = job.started }
     end
@@ -159,9 +162,11 @@ function Auctions.Scan(ids, changed)
         for _, id in ipairs(ids) do call(C_Item.RequestLoadItemDataByID, id) end
     end
     local order = Enum and Enum.AuctionHouseSortOrder
+    local isNeutral = Prices.IsNeutralAuction and Prices.IsNeutralAuction() or false
+    local market = isNeutral and (Prices.NeutralMarketKey and Prices.NeutralMarketKey()) or Prices.MarketKey()
     query = {
         ids = ids, index = 1, items = {}, completed = 0, changed = changed,
-        market = Prices.MarketKey(), started = (GetServerTime and GetServerTime()) or time(),
+        market = market, neutral = isNeutral, started = (GetServerTime and GetServerTime()) or time(),
         sorts = { { sortOrder = order and order.Price or 0, reverseSort = false } },
     }
     advance(query)

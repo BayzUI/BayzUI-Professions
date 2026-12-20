@@ -45,46 +45,116 @@ local currentProf
 local selectedRecipe
 local listEntries = {}
 local scrollOffset = 0
+local activeView = "recipes"
+local queueRecipeOffset, queueReagentOffset = 0, 0
+local selectedQueueReagentID
+local refreshKPIStrip
+
+function RecipeBrowserWindow.createCloseButton(parent, size)
+    size = size or 24
+    local close = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    close:SetSize(size, size)
+    ns.UIKit:ApplyBackdrop(close, 1, 1)
+    local function paintNormal()
+        close:SetBackdropColor(0.22, 0.10, 0.11, 0.96)
+        close:SetBackdropBorderColor(0.58, 0.25, 0.24, 1)
+    end
+    paintNormal()
+    local label = close:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("CENTER", 0, 0)
+    label:SetText("×")
+    label:SetTextColor(1, 0.96, 0.95, 1)
+    close.label = label
+    if ns.Skin then ns.Skin.Button(close, "red") end
+    local look = rawget(_G, "BayzUILook")
+    if type(look) == "table" and type(look.ControlIcon) == "function" then
+        pcall(look.ControlIcon, close, "close", math.max(10, size - 10), label, true)
+    end
+    close:HookScript("OnEnter", function(self)
+        self:SetBackdropColor(0.42, 0.15, 0.16, 1)
+        self:SetBackdropBorderColor(0.92, 0.42, 0.40, 1)
+        label:SetTextColor(1, 1, 1, 1)
+    end)
+    close:HookScript("OnLeave", function()
+        paintNormal()
+        label:SetTextColor(1, 0.96, 0.95, 1)
+        label:SetPoint("CENTER", 0, 0)
+    end)
+    close:HookScript("OnMouseDown", function() label:SetPoint("CENTER", 1, -1) end)
+    close:HookScript("OnMouseUp", function() label:SetPoint("CENTER", 0, 0) end)
+    return close
+end
 
 function RecipeBrowserWindow.buildBackdropFrame(parent, name)
-    local isCallOk, windowFrame = pcall(CreateFrame, "Frame", name, parent, "PortraitFrameTemplate")
-    if isCallOk and windowFrame then
-        if not windowFrame.CloseButton then
-            local close = CreateFrame("Button", nil, windowFrame, "UIPanelCloseButton")
-            close:SetPoint("TOPRIGHT", -4, -4)
-            windowFrame.CloseButton = close
-        end
-        return windowFrame, true
-    end
-    windowFrame = CreateFrame("Frame", name, parent, "BackdropTemplate")
-    ns.UIKit:ApplyBackdrop(windowFrame)
+    local windowFrame = CreateFrame("Frame", name, parent, "BackdropTemplate")
+    ns.UIKit:ApplyBackdrop(windowFrame, 2, 1)
     windowFrame:SetBackdropColor(unpack(Theme.bg))
     windowFrame:SetBackdropBorderColor(unpack(Theme.border))
-    local close = CreateFrame("Button", nil, windowFrame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", -4, -4)
+    if ns.Skin then ns.Skin.Window(windowFrame) end
+
+    local headerBand = windowFrame:CreateTexture(nil, "ARTWORK")
+    headerBand:SetPoint("TOPLEFT", 2, -2)
+    headerBand:SetPoint("TOPRIGHT", -2, -2)
+    headerBand:SetHeight(34)
+    headerBand:SetColorTexture(0.090, 0.129, 0.165, 0.98)
+    local headerLine = windowFrame:CreateTexture(nil, "ARTWORK")
+    headerLine:SetPoint("TOPLEFT", headerBand, "BOTTOMLEFT", 0, 0)
+    headerLine:SetPoint("TOPRIGHT", headerBand, "BOTTOMRIGHT", 0, 0)
+    headerLine:SetHeight(2)
+    headerLine:SetColorTexture(unpack(Theme.accent))
+    if ns.Skin then ns.Skin.Header(windowFrame, headerLine, headerBand) end
+    windowFrame.headerBand = headerBand
+    windowFrame.headerLine = headerLine
+
+    local iconHolder = CreateFrame("Frame", nil, windowFrame, "BackdropTemplate")
+    iconHolder:SetSize(24, 24)
+    iconHolder:SetPoint("LEFT", headerBand, "LEFT", 10, 0)
+    ns.UIKit:ApplyBackdrop(iconHolder, 1, 1)
+    iconHolder:SetBackdropColor(0.047, 0.067, 0.086, 1)
+    iconHolder:SetBackdropBorderColor(unpack(Theme.accent))
+    local headerIcon = iconHolder:CreateTexture(nil, "ARTWORK")
+    headerIcon:SetPoint("TOPLEFT", 1, -1)
+    headerIcon:SetPoint("BOTTOMRIGHT", -1, 1)
+    headerIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    windowFrame.headerIconHolder = iconHolder
+    windowFrame.headerIcon = headerIcon
+
+    local title = windowFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("LEFT", iconHolder, "RIGHT", 8, 0)
+    title:SetJustifyH("LEFT")
+    title:SetWordWrap(false)
+    title:SetTextColor(unpack(Theme.accent))
+    local look = rawget(_G, "BayzUILook")
+    if type(look) == "table" and type(look.Text) == "function" then
+        pcall(look.Text, title, "outline")
+    end
+    windowFrame.title = title
+    windowFrame.TitleText = title
+    windowFrame.fallbackTitle = title
+
+    local close = RecipeBrowserWindow.createCloseButton(windowFrame, 24)
+    close:SetPoint("RIGHT", headerBand, "RIGHT", -8, 0)
     windowFrame.CloseButton = close
-    return windowFrame, false
+
+    return windowFrame, true
 end
 
 function RecipeBrowserWindow.assignPanelTitle(text)
-    if panelFrameEntry.SetTitle then
+    local target = panelFrameEntry and (panelFrameEntry.title or panelFrameEntry.TitleText or panelFrameEntry.fallbackTitle)
+    if target then
+        target:SetText(text or "")
+        local w = panelFrameEntry:GetWidth() or 860
+        ns.UIKit:FitFontString(target, math.max(160, w - 410), 1)
+    elseif panelFrameEntry and panelFrameEntry.SetTitle then
         panelFrameEntry:SetTitle(text)
-    elseif panelFrameEntry.TitleContainer and panelFrameEntry.TitleContainer.TitleText then
-        panelFrameEntry.TitleContainer.TitleText:SetText(text)
-    elseif panelFrameEntry.TitleText then
-        panelFrameEntry.TitleText:SetText(text)
-    else
-        panelFrameEntry.fallbackTitle:SetText(text)
     end
 end
 
 function RecipeBrowserWindow.assignPanelPortrait(tex)
-    if panelFrameEntry.SetPortraitToAsset then
+    if panelFrameEntry and panelFrameEntry.headerIcon then
+        panelFrameEntry.headerIcon:SetTexture(tex or 134400)
+    elseif panelFrameEntry and panelFrameEntry.SetPortraitToAsset then
         panelFrameEntry:SetPortraitToAsset(tex)
-    elseif panelFrameEntry.PortraitContainer and panelFrameEntry.PortraitContainer.portrait then
-        SetPortraitToTexture(panelFrameEntry.PortraitContainer.portrait, tex)
-    elseif panelFrameEntry.portrait then
-        SetPortraitToTexture(panelFrameEntry.portrait, tex)
     end
 end
 
@@ -102,6 +172,7 @@ function RecipeBrowserWindow.matchProfName(name)
 end
 
 function RecipeBrowserWindow.resolveCurrentTradeSkillLine()
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
     if C_TradeSkillUI then
         if C_TradeSkillUI.GetBaseProfessionInfo then
             local isCallOk, apiInfo = pcall(C_TradeSkillUI.GetBaseProfessionInfo)
@@ -241,9 +312,12 @@ end
 function RecipeBrowserWindow.profitOf(r)
     local cc = ns.Leveling and ns.Leveling.CraftCost
     if not (cc and cc.Profit) then return nil end
-    local ok, profit, sale, cost = pcall(cc.Profit, r)
+    local ok, profit, sale, cost, roi = pcall(cc.Profit, r)
     if not ok or type(profit) ~= "number" then return nil end
-    return profit, sale, cost
+    if roi == nil and cc.ROI and type(cost) == "number" and cost > 0 then
+        roi = cc.ROI(profit, cost)
+    end
+    return profit, sale, cost, roi
 end
 
 function RecipeBrowserWindow.isProfitable(r)
@@ -265,18 +339,47 @@ function RecipeBrowserWindow.shortMoney(copper)
     return c .. SMALL_COINS[3]
 end
 
+function RecipeBrowserWindow.formatProfitPill(profit, cost, roi)
+    if type(profit) ~= "number" then return nil, nil end
+    if roi == nil and type(cost) == "number" and cost > 0 then
+        local cc = ns.Leveling and ns.Leveling.CraftCost
+        if cc and cc.ROI then
+            roi = cc.ROI(profit, cost)
+        else
+            local raw = (profit / cost) * 100
+            roi = raw >= 0 and math.floor(raw + 0.5) or -math.floor(-raw + 0.5)
+            if roi == 0 then roi = 0 end
+        end
+    end
+    local pct = ""
+    if type(roi) == "number" then
+        pct = " (" .. (roi > 0 and ("+" .. roi .. "%") or (roi .. "%")) .. ")"
+    end
+    if profit >= 1 then
+        return "|cff7ddc8a+" .. RecipeBrowserWindow.shortMoney(profit) .. pct .. "|r", { 0.075, 0.220, 0.135, 0.88 }
+    elseif profit <= -1 then
+        return "|cffEA837E-" .. RecipeBrowserWindow.shortMoney(-profit) .. pct .. "|r", { 0.255, 0.090, 0.100, 0.88 }
+    else
+        return "|cffA7B9C50" .. pct .. "|r", { 0.140, 0.180, 0.220, 0.72 }
+    end
+end
+
 function RecipeBrowserWindow.profitText(r)
-    local profit, sale, cost = RecipeBrowserWindow.profitOf(r)
+    local profit, sale, cost, roi = RecipeBrowserWindow.profitOf(r)
     if not profit then return nil end
     local lv = ns.Leveling
     local money = (lv and lv.Money) or function(c) return RecipeBrowserWindow.shortMoney(c) end
+    local pct = ""
+    if type(roi) == "number" then
+        pct = " (" .. (roi > 0 and ("+" .. roi .. "%") or (roi .. "%")) .. ")"
+    end
     local head
     if profit >= 1 then
-        head = "|cff7ddc8a" .. L.craftProfit .. " +" .. money(profit, true) .. "|r"
+        head = "|cff7ddc8a" .. L.craftProfit .. " +" .. money(profit, true) .. pct .. "|r"
     elseif profit <= -1 then
-        head = "|cffEA837E" .. L.craftLoss .. " -" .. money(-profit, true) .. "|r"
+        head = "|cffEA837E" .. L.craftLoss .. " -" .. money(-profit, true) .. pct .. "|r"
     else
-        head = "|cffA7B9C5" .. L.craftProfit .. " 0|r"
+        head = "|cffA7B9C5" .. L.craftProfit .. " 0" .. pct .. "|r"
     end
     return head .. " |cff8398A6" .. L.profitDetail:format(money(sale, true), money(cost, true)) .. "|r"
 end
@@ -461,6 +564,35 @@ end
 
 local refreshDetail
 
+local function safeItemCount(itemID, includeBank)
+    if not (itemID and itemID > 0 and queryItemCountAPI) then return 0 end
+    local ok, v = pcall(queryItemCountAPI, itemID, includeBank)
+    if not ok or (issecretvalue and issecretvalue(v)) then return 0 end
+    return tonumber(v) or 0
+end
+
+function RecipeBrowserWindow.craftableCounts(r)
+    local reagents = r and r[R_REAG]
+    if type(reagents) ~= "table" or #reagents == 0 then return 0, 0 end
+    local bagMax, bankMax = math.huge, math.huge
+    for i = 1, #reagents do
+        local rg = reagents[i]
+        local itemID, need = rg and rg[1], rg and rg[2]
+        if itemID and itemID > 0 and need and need > 0 then
+            local bagHave = safeItemCount(itemID, false)
+            local bankHave = safeItemCount(itemID, true)
+            if bankHave < bagHave then bankHave = bagHave end
+            local canBag = math.floor(bagHave / need)
+            local canBank = math.floor(bankHave / need)
+            if canBag < bagMax then bagMax = canBag end
+            if canBank < bankMax then bankMax = canBank end
+        end
+    end
+    if bagMax == math.huge then bagMax = 0 end
+    if bankMax == math.huge then bankMax = 0 end
+    return bagMax, bankMax
+end
+
 function RecipeBrowserWindow.renderVisibleRecipeRows()
     local visible = panelFrameEntry.visibleRows or 26
     local maxOffset = math.max(0, #listEntries - visible)
@@ -480,6 +612,7 @@ function RecipeBrowserWindow.renderVisibleRecipeRows()
             if recordEntry.header then
                 rowWidget.star:Hide()
                 rowWidget.profit:Hide()
+                if rowWidget.profitBg then rowWidget.profitBg:Hide() end
                 rowWidget.text:SetPoint("RIGHT", rowWidget, "RIGHT", -34, 0)
                 rowWidget.text:SetPoint("LEFT", recordEntry.icon and 38 or 22, 0)
                 rowWidget.text:SetText("|cffeba86a" .. recordEntry.name .. "|r")
@@ -502,6 +635,14 @@ function RecipeBrowserWindow.renderVisibleRecipeRows()
                 local name = resolveRecipeName(r)
                 if containsFlag(r, F_NEW) then name = name .. " |cff4bc8e8*|r" end
                 if RecipeBrowserWindow.availability(r) == "unknown" then name = name .. " |cff7d8a93" .. L.unknownMark .. "|r" end
+                local bagCraft, bankCraft = RecipeBrowserWindow.craftableCounts(r)
+                if bagCraft > 0 and bankCraft > bagCraft then
+                    name = name .. " |cff56c896[" .. bagCraft .. "]|r |cff4bc8e8[" .. (L.craftBankShort or "Bank+ %d"):format(bankCraft) .. "]|r"
+                elseif bagCraft > 0 then
+                    name = name .. " |cff56c896[" .. bagCraft .. "]|r"
+                elseif bankCraft > 0 then
+                    name = name .. " |cff4bc8e8[" .. (L.craftBankShort or "Bank+ %d"):format(bankCraft) .. "]|r"
+                end
                 if learnedMode then
                     if RecipeBrowserWindow.hasLearned(r) then name = "|cff63727b" .. name .. " " .. L.learnedMark .. "|r" end
                     rowWidget.right:SetText(RecipeBrowserWindow.resolveDifficultyColor(r) .. r[R_ORANGE] .. "|r")
@@ -509,13 +650,21 @@ function RecipeBrowserWindow.renderVisibleRecipeRows()
                     rowWidget.right:SetText("|cffff8040" .. r[R_ORANGE] .. "|r")
                 end
                 rowWidget.text:SetText(name)
-                local profit = RecipeBrowserWindow.profitOf(r)
-                if profit and profit >= 1 then
-                    rowWidget.profit:SetText("|cff7ddc8a+" .. RecipeBrowserWindow.shortMoney(profit) .. "|r")
+                local profit, _, cost, roi = RecipeBrowserWindow.profitOf(r)
+                local pillText, pillColor = RecipeBrowserWindow.formatProfitPill(profit, cost, roi)
+                if pillText then
+                    rowWidget.profit:SetText(pillText)
                     rowWidget.profit:Show()
-                    rowWidget.text:SetPoint("RIGHT", rowWidget.profit, "LEFT", -4, 0)
+                    if rowWidget.profitBg then
+                        rowWidget.profitBg:SetColorTexture(pillColor[1], pillColor[2], pillColor[3], pillColor[4])
+                        rowWidget.profitBg:Show()
+                        rowWidget.text:SetPoint("RIGHT", rowWidget.profitBg, "LEFT", -5, 0)
+                    else
+                        rowWidget.text:SetPoint("RIGHT", rowWidget.profit, "LEFT", -5, 0)
+                    end
                 else
                     rowWidget.profit:Hide()
+                    if rowWidget.profitBg then rowWidget.profitBg:Hide() end
                     rowWidget.text:SetPoint("RIGHT", rowWidget, "RIGHT", -34, 0)
                 end
                 rowWidget.hl:SetShown(selectedRecipe == r)
@@ -533,8 +682,12 @@ function RecipeBrowserWindow.renderVisibleRecipeRows()
 end
 
 function RecipeBrowserWindow.refreshActiveView()
+    if currentProf and ns.SyncLiveProfessionReagents and ns.SyncLiveProfessionReagents(currentProf) > 0 then
+        wipe(searchBlobs)
+    end
     RecipeBrowserWindow.rebuildFilteredRecipeEntries()
     RecipeBrowserWindow.renderVisibleRecipeRows()
+    refreshKPIStrip()
     refreshDetail()
 end
 
@@ -968,7 +1121,7 @@ do
     local Panel = {}
     ns.CurrencyPanel = Panel
     local frame, selected, target = nil, "favor", nil
-    local page = { favor = "earn", darkmoon = "earn", undermine = "earn" }
+    local page = { favor = "earn", darkmoon = "earn", undermine = "earn", hyjal = "earn" }
     local sectionKeys = { "earn", "plan", "rewards", "recipes", "decks", "vendors" }
     local sectionLabels = {
         earn = "currencyEarnTab", rewards = "currencyRewardsTab", recipes = "currencyRecipesTab",
@@ -978,10 +1131,12 @@ do
         favor = { earn = true, rewards = true, recipes = true },
         darkmoon = { earn = true, plan = true, rewards = true, decks = true, vendors = true },
         undermine = { earn = true, rewards = true },
+        hyjal = { earn = true, recipes = true },
     }
     local catalog = ns.CurrencyRewards
-    local favorCatalog, faireCatalog = catalog.favor, catalog.darkmoon
+    local favorCatalog, faireCatalog, hyjalCatalog = catalog.favor, catalog.darkmoon, catalog.hyjal
     local profession = favorCatalog.professions[1]
+    local hyjalProfession = hyjalCatalog and hyjalCatalog.professions[1] or 164
     local WIDTH, HEIGHT, LEFT = 696, 534, 15
     local CONTENT = WIDTH - LEFT - 31
     local ticket, faireFaction = 515, 909
@@ -1010,6 +1165,115 @@ do
         return number(read(C_Item and C_Item.GetItemCount, id, false)) or 0
     end
 
+    local function countWithBank(id)
+        if C_Item and C_Item.GetItemCount then
+            return number(read(C_Item.GetItemCount, id, true)) or 0
+        end
+        if GetItemCount then
+            return number(read(GetItemCount, id, true)) or 0
+        end
+        return 0
+    end
+
+    local function activeProfession()
+        return selected == "hyjal" and hyjalProfession or profession
+    end
+
+    local function learnedSpellSet()
+        local status = ns.RecipeStatus
+        local ranks = status and status.currentRanks and status.currentRanks() or {}
+        local record = status and status.myRecord and status.myRecord() or nil
+        local saved = record and record.profs or {}
+        local learned = {}
+        for skillLine, skill in pairs(saved) do
+            if ranks[skillLine] or not next(ranks) then
+                for spell in pairs(skill.spells or {}) do learned[spell] = true end
+            end
+        end
+        return learned
+    end
+
+    local function isRecipeKnown(recipe, learned)
+        if not recipe then return false end
+        local spell = recipe[R_SPELL]
+        if ns.IsOtherFaction and ns.IsOtherFaction(recipe) then return false end
+        if (learned and learned[spell]) or read(IsPlayerSpell, spell) == true then return true end
+        local api = C_TradeSkillUI
+        if api and (read(api.IsTradeSkillLinked) or read(api.IsTradeSkillGuild) or read(api.IsNPCCrafting)) then return false end
+        local info = read(api and api.GetRecipeInfo, spell)
+        local active = type(info) == "table" and info.learned
+        return not (issecretvalue and issecretvalue(active)) and active == true
+    end
+
+    local function findRecipeBySpell(skillLine, spellID)
+        local data = ns.Data and ns.Data[skillLine]
+        for _, recipe in ipairs(data and data.recipes or {}) do
+            if recipe[R_SPELL] == spellID then return recipe end
+        end
+    end
+
+    local function hyjalVendorInfo()
+        local v = hyjalCatalog and hyjalCatalog.vendor
+        if not v then return nil, nil, nil, nil end
+        local vendorName = ns.IS_KO and v.ko or v.name
+        local zoneName = ns.IS_KO and v.zoneKo or v.zone
+        local place = ("%s · %s (%s, %s)"):format(vendorName, zoneName, tostring(v.x), tostring(v.y))
+        return vendorName, zoneName, place, "N " .. vendorName
+    end
+
+    local function locateHyjalVendor()
+        local vendorName, _, place, query = hyjalVendorInfo()
+        if not vendorName then return end
+        if RecipeBrowserWindow.launchInMapFinder(query) then return end
+        if RecipeBrowserWindow.waypointFromSource(place) then return end
+        print("|cffeba86aBayzUI - Professions|r: " .. place)
+    end
+
+    local function hyjalPatternCost(recipe)
+        local srcKo = recipe[R_SRC_KO] or ""
+        local srcEn = recipe[R_SRC_EN] or ""
+        local matched
+        if srcKo:find("유연한 자연의 정수", 1, true) then
+            matched = srcKo:match("×(%d+)")
+        end
+        if not matched and srcEn:find("Malleable Essence of Nature", 1, true) then
+            matched = srcEn:match("×(%d+)")
+        end
+        return matched and tonumber(matched) or nil
+    end
+
+    local function openRecipeInBrowser(entry)
+        if not (entry and entry.recipe) then return end
+        local r = entry.recipe
+        local profID = entry.profID
+        if not profID then
+            constructRecipeLookupIndex()
+            profID = ns.ResolveRecipeProfessionKey and ns.ResolveRecipeProfessionKey()[r]
+        end
+        if not profID then return end
+        Panel.Hide()
+        if not ns.DB then bootstrapDB() end
+        ns.OpenProfession(profID)
+        if panelFrameEntry and not panelFrameEntry.attached then ns.ShowStandaloneSwitcher() end
+        if panelFrameEntry and panelFrameEntry.search and (panelFrameEntry.search:GetText() or "") ~= "" then
+            panelFrameEntry.search:SetText("")
+        end
+        local collapsed = ns.DB and ns.DB.collapsed and ns.DB.collapsed[profID]
+        if type(collapsed) == "table" and r[R_CAT] ~= nil then
+            collapsed[r[R_CAT]] = nil
+        end
+        selectedRecipe = r
+        RecipeBrowserWindow.rebuildFilteredRecipeEntries()
+        for idx, listEntry in ipairs(listEntries) do
+            if listEntry.recipe == r then
+                local vis = (panelFrameEntry and panelFrameEntry.visibleRows) or 24
+                scrollOffset = math.max(0, idx - math.floor(vis / 2))
+                break
+            end
+        end
+        RecipeBrowserWindow.setActiveView("recipes")
+    end
+
     local function itemName(id)
         return ns.ItemName and ns.ItemName(id) or ("#" .. id)
     end
@@ -1031,9 +1295,9 @@ do
     local function price(id)
         local prices = ns.Leveling and ns.Leveling.Prices
         if not (prices and prices.Auction) then return end
-        local ok, value, stamp, _, stock = pcall(prices.Auction, id, true)
+        local ok, value, stamp, src, stock, reporters = pcall(prices.Auction, id, true)
         value = ok and number(value)
-        if value and value > 0 then return value, number(stamp), number(stock) end
+        if value and value > 0 then return value, number(stamp), number(stock), src, number(reporters) end
     end
 
     local function faireReputation()
@@ -1224,6 +1488,7 @@ do
             if depth == 0 then return end
             input.recipes = {}
             for _, recipe in ipairs(leveling.CraftCost.Recipes(id) or {}) do
+                if ns.SyncLiveRecipeReagents then ns.SyncLiveRecipeReagents(recipe) end
                 local required, materials = {}, {}
                 for _, material in ipairs(recipe[R_REAG]) do
                     local reagent, quantity = material[1], material[2]
@@ -1268,20 +1533,24 @@ do
     end
 
     local function cachedMarketPrice(id)
-        local unit, _, stock = price(id)
-        return unit, stock
+        local unit, _, stock, src, reporters = price(id)
+        return unit, stock, src, reporters
     end
 
     local function usesEstimatedPrices(quote)
+        local est, comm = false, false
         for _, purchase in ipairs(quote.purchases or {}) do
-            if purchase.band.estimated then return true end
+            if purchase.band.estimated then est = true end
+            if purchase.band.community then comm = true end
         end
         for _, craft in ipairs(quote.crafts or {}) do
             for _, reagent in ipairs(craft.reagents) do
-                if usesEstimatedPrices(reagent) then return true end
+                local subEst, subComm = usesEstimatedPrices(reagent)
+                if subEst then est = true end
+                if subComm then comm = true end
             end
         end
-        return false
+        return est, comm
     end
 
     fairePriceComparison = function(item, quantity, tickets, inputs, estimateBuy, checkpoint)
@@ -1291,11 +1560,15 @@ do
             bought, stock = darkmoonPlan.BuyoutCost(input.listings, quantity)
             buyText = bought and marketMoney(bought / tickets) or L.currencyFaireBuyoutShort
         elseif estimateBuy then
-            local unit
-            unit, stock = cachedMarketPrice(item)
+            local unit, _, src, reporters
+            unit, stock, src, reporters = cachedMarketPrice(item)
             if unit and (not stock or stock >= quantity) then
                 bought = unit * quantity
                 buyText = L.currencyFairePriceEstimate:format(marketMoney(bought / tickets))
+                if src == "community" then
+                    local tag = ns.IS_KO and ("커뮤니티 " .. (reporters or 1) .. "명") or ("Comm. " .. (reporters or 1))
+                    buyText = buyText .. " |cff8fd6ee(" .. tag .. ")|r"
+                end
             elseif stock and stock < quantity then
                 buyText = L.currencyFaireBuyoutShort
             end
@@ -1308,7 +1581,11 @@ do
                 craftCost = quote.cost
                 craft = #quote.crafts == 1 and quote.crafts[1] or nil
                 craftText = marketMoney(craftCost / tickets)
-                if usesEstimatedPrices(quote) then craftText = L.currencyFairePriceEstimate:format(craftText) end
+                local isEst, isComm = usesEstimatedPrices(quote)
+                if isEst then craftText = L.currencyFairePriceEstimate:format(craftText) end
+                if isComm then
+                    craftText = craftText .. " |cff8fd6ee(" .. (ns.IS_KO and "커뮤니티" or "Comm.") .. ")|r"
+                end
             end
             craftText = craftText or L.currencyFaireMaterialsShort
         end
@@ -1639,6 +1916,121 @@ do
             return darkmoonGuide(have)
         end
         if kind == "undermine" then return undermineGuide(section) end
+        if kind == "hyjal" then
+            if not hyjalCatalog then return nil end
+            local have = countWithBank(hyjalCatalog.item)
+            local vendorName, _, place = hyjalVendorInfo()
+            local learned = learnedSpellSet()
+            local profCounts = {}
+            for _, pID in ipairs(hyjalCatalog.professions) do
+                local n = 0
+                local pData = ns.Data and ns.Data[pID]
+                for _, recipe in ipairs(pData and pData.recipes or {}) do
+                    if hyjalPatternCost(recipe) and not hasOtherFaction(recipe) then n = n + 1 end
+                end
+                profCounts[pID] = n
+            end
+            if section == "recipes" then
+                local activeProf = skillLine or hyjalProfession
+                local rows = {}
+                local pData = ns.Data and ns.Data[activeProf]
+                for _, recipe in ipairs(pData and pData.recipes or {}) do
+                    local cost = hyjalPatternCost(recipe)
+                    if cost and not hasOtherFaction(recipe) then
+                        local known = isRecipeKnown(recipe, learned)
+                        local book = recipe[ns.R_BOOK or 20]
+                        local bookName = book and book > 0 and itemName(book) or nil
+                        local title = (bookName and bookName ~= ("#" .. book)) and bookName or resolveRecipeName(recipe)
+                        local knownText = known and ("|cff7ddc8a" .. L.currencyHyjalKnown .. "|r") or L.currencyHyjalUnlearned
+                        local detail = skillText(activeProf, recipe[R_ORANGE]) .. " · " .. knownText
+                        local affordable = have >= cost
+                        rows[#rows + 1] = {
+                            id = (book and book > 0) and book or recipe[R_ITEM],
+                            spell = recipe[R_SPELL],
+                            title = title,
+                            detail = detail,
+                            gain = L.currencyHyjalAmount:format(cost),
+                            price = balanceText(have, cost, false),
+                            ready = affordable and not known,
+                            low = not affordable and not known,
+                            hyjalCost = cost,
+                            recipe = recipe,
+                            profID = activeProf,
+                            icon = resolveRecipeIcon(recipe),
+                            npc = vendorName,
+                            vendorSource = place,
+                            rowClickable = true,
+                            openRecipe = true,
+                        }
+                    end
+                end
+                table.sort(rows, function(a, b)
+                    if a.hyjalCost ~= b.hyjalCost then return a.hyjalCost < b.hyjalCost end
+                    if a.title ~= b.title then return a.title < b.title end
+                    return (a.spell or 0) < (b.spell or 0)
+                end)
+                return {
+                    have = have,
+                    item = hyjalCatalog.item,
+                    place = place,
+                    rows = rows,
+                    profCounts = profCounts,
+                    heading = L.currencyHyjalRecipesHeading,
+                    columns = L.currencySpendColumn,
+                    note = L.currencyHyjalRecipesNote,
+                    bonus = #rows == 0 and L.currencyHyjalRecipesEmpty or nil,
+                }
+            end
+            local rows = {}
+            rows[#rows + 1] = {
+                id = hyjalCatalog.item,
+                title = vendorName,
+                detail = place .. "\n" .. L.currencyHyjalVendorRowHint,
+                gain = L.currencyHyjalAmount:format(have),
+                price = L.currencyHyjalMap,
+                npc = vendorName,
+                vendorSource = place,
+                rowClickable = true,
+                openMap = true,
+            }
+            for _, hl in ipairs(hyjalCatalog.highlights or {}) do
+                local recipe = findRecipeBySpell(hl.profession, hl.spell)
+                local rawName = itemName(hl.id)
+                local title = (rawName ~= ("#" .. hl.id)) and rawName or (recipe and resolveRecipeName(recipe) or rawName)
+                local known = recipe and isRecipeKnown(recipe, learned) or false
+                local statusText = known and L.currencyHyjalKnown or L.currencyHyjalUnlearned
+                local mapNpc = hl.id == 264233 and (ns.IS_KO and "펙스미트" or "Pexmit") or nil
+                rows[#rows + 1] = {
+                    id = hl.id,
+                    spell = hl.spell,
+                    title = title,
+                    detail = L[hl.note],
+                    gain = skillText(hl.profession, hl.skill),
+                    price = statusText,
+                    ready = known,
+                    recipe = recipe,
+                    profID = hl.profession,
+                    icon = recipe and resolveRecipeIcon(recipe) or nil,
+                    npc = mapNpc,
+                    rowClickable = recipe ~= nil,
+                    openRecipe = recipe ~= nil,
+                }
+            end
+            return {
+                have = have,
+                item = hyjalCatalog.item,
+                place = place,
+                rows = rows,
+                profCounts = profCounts,
+                guide = {
+                    { L.currencyHyjalStep1Title, L.currencyHyjalStep1Body },
+                    { L.currencyHyjalStep2Title, L.currencyHyjalStep2Body },
+                },
+                heading = L.currencyHyjalHighlights,
+                columns = L.currencyHyjalBadge,
+                note = L.currencyHyjalHighlightsNote,
+            }
+        end
         if not ns.Favor then return end
         if section == "rewards" or section == "recipes" then
             local have = ns.Favor.Have()
@@ -1684,9 +2076,9 @@ do
         icon.texture = icon:CreateTexture(nil, "ARTWORK")
         icon.texture:SetAllPoints()
         icon.texture:SetTexCoord(.08, .92, .08, .92)
-        icon:SetScript("OnEnter", function(self)
+        local function showEntryTooltip(owner)
             if not (row.entry and GameTooltip) then return end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
             local entry = row.entry
             if entry.id and entry.id > 0 and GameTooltip.SetItemByID then
                 GameTooltip:SetItemByID(entry.id)
@@ -1698,19 +2090,28 @@ do
             for _, bundle in ipairs(row.entry.bundles or {}) do GameTooltip:AddLine(bundle, 1, 1, 1, true) end
             if entry.favorCost then GameTooltip:AddLine(L.currencyUseFavorGoal, .46, .87, .60, true) end
             if entry.faireGoal then GameTooltip:AddLine(L.currencyFairePlanOpen, .46, .87, .60, true) end
+            if entry.openRecipe then GameTooltip:AddLine(L.currencyHyjalClickOpen, .46, .87, .60, true) end
+            if entry.openMap then GameTooltip:AddLine(L.currencyHyjalVendorRowHint, .46, .87, .60, true) end
             GameTooltip:Show()
-        end)
-        icon:SetScript("OnLeave", GameTooltip_Hide)
-        icon:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        icon:SetScript("OnClick", function(_, button)
+        end
+        local function handleEntryClick(_, button)
             local entry = row.entry
             if not entry then return end
             if button == "RightButton" then
-                if entry.recipe and resolveRecipeSrc(entry.recipe) ~= "" then
+                if entry.openMap then
+                    locateHyjalVendor()
+                elseif entry.recipe and resolveRecipeSrc(entry.recipe) ~= "" then
                     RecipeBrowserWindow.findRecipeOnMap(entry.recipe)
+                elseif entry.vendorSource then
+                    locateHyjalVendor()
                 elseif entry.npc then
                     RecipeBrowserWindow.launchInMapFinder("N " .. entry.npc)
                 end
+            elseif entry.openMap then
+                locateHyjalVendor()
+            elseif entry.openRecipe then
+                GameTooltip_Hide()
+                openRecipeInBrowser(entry)
             elseif entry.favorCost or entry.faireGoal then
                 if entry.favorCost then
                     target = entry.favorCost
@@ -1722,7 +2123,20 @@ do
                 GameTooltip_Hide()
                 Panel.Refresh()
             end
-        end)
+        end
+        icon:SetScript("OnEnter", showEntryTooltip)
+        icon:SetScript("OnLeave", GameTooltip_Hide)
+        icon:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        icon:SetScript("OnClick", handleEntryClick)
+        local hit = CreateFrame("Button", nil, row)
+        hit:SetPoint("TOPLEFT", 48, 0)
+        hit:SetPoint("BOTTOMRIGHT", 0, 0)
+        hit:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        hit:SetScript("OnEnter", showEntryTooltip)
+        hit:SetScript("OnLeave", GameTooltip_Hide)
+        hit:SetScript("OnClick", handleEntryClick)
+        hit:Hide()
+        row.hit = hit
         row.icon = icon
         row.title = label(row, "GameFontNormal", 52, -9, CONTENT - 224)
         row.detail = label(row, "GameFontHighlightSmall", 52, -27, CONTENT - 224)
@@ -1760,6 +2174,7 @@ do
         row.price:SetText(entry.price)
         local height = math.max(49, 23 + math.max(row.title:GetStringHeight() + row.detail:GetStringHeight(),
             row.gain:GetStringHeight() + row.price:GetStringHeight()))
+        if row.hit then row.hit:SetShown(entry.rowClickable == true) end
         row:SetHeight(height)
         row:Show()
         return height + 5
@@ -1781,12 +2196,13 @@ do
     function Panel.Refresh()
         if not Panel.IsShown() then return end
         local section = page[selected]
-        local guide = Panel.Data(selected, section == "earn" and target or nil, section, profession)
+        local guide = Panel.Data(selected, section == "earn" and target or nil, section, activeProfession())
         if not guide then return end
         frame.header:SetText(L.currencyTab)
         frame.buttons.favor:SetText(L.favorLabel)
         frame.buttons.darkmoon:SetText(L.currencyDarkmoon)
         frame.buttons.undermine:SetText(L.currencyUndermine)
+        frame.buttons.hyjal:SetText(L.currencyHyjal)
         for key, button in pairs(frame.buttons) do
             styleButton(button, key == selected)
         end
@@ -1806,28 +2222,50 @@ do
         local showProfessions = section == "recipes"
         frame.professions:SetShown(showProfessions)
         if showProfessions then
-            for skillLine, button in pairs(frame.professions.buttons) do
-                button:SetText(resolveProfName(PROF_BY_ID[skillLine]))
-                styleButton(button, skillLine == profession)
+            local profList = (selected == "hyjal" and hyjalCatalog) and hyjalCatalog.professions or favorCatalog.professions
+            local buttonWidth = math.floor((CONTENT - (#profList - 1) * 4) / #profList)
+            local activeProf = activeProfession()
+            for _, button in pairs(frame.professions.buttons) do button:Hide() end
+            for index, skillLine in ipairs(profList) do
+                local button = frame.professions.buttons[skillLine]
+                if button then
+                    button:SetWidth(buttonWidth)
+                    button:ClearAllPoints()
+                    button:SetPoint("TOPLEFT", (index - 1) * (buttonWidth + 4), 0)
+                    local name = resolveProfName(PROF_BY_ID[skillLine])
+                    if selected == "hyjal" and guide.profCounts and guide.profCounts[skillLine] then
+                        name = ("%s (%d)"):format(name, guide.profCounts[skillLine])
+                    end
+                    button:SetText(name)
+                    styleButton(button, skillLine == activeProf)
+                    button:Show()
+                end
             end
         end
         frame.scroll:SetPoint("TOPLEFT", LEFT, showProfessions and -185 or -153)
         local have = guide.have == nil and L.currencyUnknown or tostring(guide.have)
-        local wallet = L.currencyWallet:format(have)
-        if guide.cap then wallet = wallet .. " / " .. guide.cap end
-        if guide.need then wallet = wallet .. "   ·   " .. L.currencyTarget:format(guide.need) end
-        if guide.need and guide.have then
-            wallet = wallet .. "   ·   " .. (guide.have >= guide.need and L.favorEnough
-                or L.currencyShort:format(guide.need - guide.have))
+        local wallet
+        if selected == "hyjal" then
+            wallet = L.currencyHyjalBalanceLabel:format(have)
+        else
+            wallet = L.currencyWallet:format(have)
+            if guide.cap then wallet = wallet .. " / " .. guide.cap end
+            if guide.need then wallet = wallet .. "   ·   " .. L.currencyTarget:format(guide.need) end
+            if guide.need and guide.have then
+                wallet = wallet .. "   ·   " .. (guide.have >= guide.need and L.favorEnough
+                    or L.currencyShort:format(guide.need - guide.have))
+            end
         end
         frame.wallet:SetText(wallet)
-        frame.map:SetText(selected == "undermine" and L.currencyUndermineMap or L.currencyTurnInMap)
+        frame.map:SetText(selected == "undermine" and L.currencyUndermineMap
+            or (selected == "hyjal" and L.currencyHyjalMap or L.currencyTurnInMap))
         frame.map:SetShown(selected ~= "darkmoon" and guide.place ~= nil)
         local scanDone, scanTotal = ns.DarkmoonAuctions.GetProgress()
         frame.scan:SetText(scanDone and L.currencyFaireScanProgress:format(scanDone, scanTotal) or L.currencyFaireScan)
         frame.scan:SetEnabled(not scanDone)
         frame.scan:SetShown(selected == "darkmoon" and (section == "earn"
             or (section == "plan" and guide.have ~= nil and guide.have < darkmoonPlan.Goal)))
+        if frame.syncScanUpdate then frame.syncScanUpdate(scanDone ~= nil) end
         local steps = {}
         if guide.place then steps[#steps + 1] = "|cffffcc80" .. guide.place .. "|r" end
         for index, step in ipairs(guide.guide or {}) do
@@ -1886,12 +2324,37 @@ do
         f:SetSize(WIDTH, HEIGHT)
         f:SetFrameStrata("DIALOG")
         f:SetClampedToScreen(true)
+        f:SetMovable(true)
         f:EnableMouse(true)
         f:Hide()
-        local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-        close:SetPoint("TOPRIGHT", -4, -4)
+        local headerBand = f:CreateTexture(nil, "ARTWORK")
+        headerBand:SetPoint("TOPLEFT", 2, -2)
+        headerBand:SetPoint("TOPRIGHT", -2, -2)
+        headerBand:SetHeight(32)
+        headerBand:SetColorTexture(0.090, 0.129, 0.165, 0.98)
+        local headerLine = f:CreateTexture(nil, "ARTWORK")
+        headerLine:SetPoint("TOPLEFT", headerBand, "BOTTOMLEFT", 0, 0)
+        headerLine:SetPoint("TOPRIGHT", headerBand, "BOTTOMRIGHT", 0, 0)
+        headerLine:SetHeight(2)
+        headerLine:SetColorTexture(unpack(Theme.accent))
+        if ns.Skin and ns.Skin.Header then ns.Skin.Header(f, headerLine, headerBand) end
+        local dragBar = CreateFrame("Frame", nil, f)
+        dragBar:SetPoint("TOPLEFT", headerBand, "TOPLEFT", 0, 0)
+        dragBar:SetPoint("BOTTOMRIGHT", headerBand, "BOTTOMRIGHT", -36, 0)
+        dragBar:EnableMouse(true)
+        dragBar:RegisterForDrag("LeftButton")
+        dragBar:SetScript("OnDragStart", function()
+            if not (InCombatLockdown and InCombatLockdown()) then f:StartMoving() end
+        end)
+        dragBar:SetScript("OnDragStop", function()
+            f:StopMovingOrSizing()
+            if f.SetUserPlaced then pcall(f.SetUserPlaced, f, false) end
+        end)
+        local close = RecipeBrowserWindow.createCloseButton(f, 24)
+        close:SetPoint("TOPRIGHT", -8, -6)
+        close:SetFrameLevel(f:GetFrameLevel() + 5)
         close:SetScript("OnClick", function() Panel.Hide() end)
-        f.header = label(f, "GameFontNormalLarge", LEFT, -13, WIDTH - 62)
+        f.header = label(f, "GameFontNormalLarge", LEFT, -10, WIDTH - 62)
         local balance = deck(f, {.10, .14, .17, 1})
         balance:SetPoint("TOPLEFT", LEFT, -75)
         balance:SetSize(CONTENT, 39)
@@ -1902,6 +2365,8 @@ do
                 if not RecipeBrowserWindow.launchInMapFinder("N " .. L.currencyUndermineNPC) then
                     print(L.currencyUnderminePlace)
                 end
+            elseif selected == "hyjal" then
+                locateHyjalVendor()
             else
                 RecipeBrowserWindow.findFavorIntake()
             end
@@ -1926,13 +2391,13 @@ do
         end)
         f.scan:SetPoint("RIGHT", -8, 0)
         f.buttons = {}
-        for index, key in ipairs({"favor", "darkmoon", "undermine"}) do
-            local button = RecipeBrowserWindow.createRecipeFlatButton(f, 151, 29, false, function()
+        for index, key in ipairs({"favor", "darkmoon", "undermine", "hyjal"}) do
+            local button = RecipeBrowserWindow.createRecipeFlatButton(f, 156, 29, false, function()
                 selected = key
                 f.scroll:SetVerticalScroll(0)
                 Panel.Refresh()
             end)
-            button:SetPoint("TOPLEFT", LEFT + (index - 1) * 159, -39)
+            button:SetPoint("TOPLEFT", LEFT + (index - 1) * 164, -39)
             f.buttons[key] = button
         end
 
@@ -1951,7 +2416,11 @@ do
         local buttonWidth = math.floor((CONTENT - 6 * 4) / #favorCatalog.professions)
         for index, skillLine in ipairs(favorCatalog.professions) do
             local button = RecipeBrowserWindow.createRecipeFlatButton(f.professions, buttonWidth, 23, false, function()
-                profession = skillLine
+                if selected == "hyjal" then
+                    hyjalProfession = skillLine
+                else
+                    profession = skillLine
+                end
                 f.scroll:SetVerticalScroll(0)
                 Panel.Refresh()
             end)
@@ -1992,18 +2461,37 @@ do
         end
         f:SetScript("OnEvent", refreshSoon)
         local elapsed = 0
-        f:SetScript("OnUpdate", function(_, seconds)
-            if selected ~= "darkmoon" or not f.scan:IsShown() then return end
+        local function onScanUpdate(self, seconds)
+            if selected ~= "darkmoon" or not self.scan:IsShown() then
+                self:SetScript("OnUpdate", nil)
+                return
+            end
             elapsed = elapsed + seconds
             if elapsed < .2 then return end
             elapsed = 0
             local done, total = ns.DarkmoonAuctions.GetProgress()
-            if done then f.scan:SetText(L.currencyFaireScanProgress:format(done, total)) end
+            if done then
+                self.scan:SetText(L.currencyFaireScanProgress:format(done, total))
+            else
+                self:SetScript("OnUpdate", nil)
+            end
+        end
+        function f.syncScanUpdate(active)
+            if active and selected == "darkmoon" and f.scan:IsShown() then
+                elapsed = 0
+                f:SetScript("OnUpdate", onScanUpdate)
+            else
+                f:SetScript("OnUpdate", nil)
+            end
+        end
+        f:SetScript("OnHide", function(self)
+            self:SetScript("OnUpdate", nil)
+            if ns.UpdateTabChecks then ns.UpdateTabChecks() end
         end)
-        f:SetScript("OnHide", function() if ns.UpdateTabChecks then ns.UpdateTabChecks() end end)
     end
 
     function Panel.Show(kind, need)
+        if ns.EnsureRecipeData then ns.EnsureRecipeData() end
         if not frame then build() end
         selected = enabledSections[kind] and kind or "favor"
         target = selected == "favor" and number(need) or nil
@@ -2029,6 +2517,144 @@ do
     function Panel.Toggle()
         if Panel.IsShown() then Panel.Hide() else Panel.Show(selected, nil) end
     end
+end
+
+local function searchAuctionHouse(query)
+    if type(query) ~= "string" or query == "" then return false end
+    if C_AuctionHouse and type(C_AuctionHouse.SendBrowseQuery) == "function"
+        and _G.AuctionHouseFrame and _G.AuctionHouseFrame.IsShown and _G.AuctionHouseFrame:IsShown() then
+        local ok = pcall(C_AuctionHouse.SendBrowseQuery, { searchString = query, sorts = {}, filters = {} })
+        if ok then return true end
+    end
+    if _G.BrowseName and _G.AuctionFrameBrowse_Search and _G.AuctionFrame and _G.AuctionFrame:IsShown() then
+        pcall(_G.BrowseName.SetText, _G.BrowseName, query)
+        pcall(_G.AuctionFrameBrowse_Search)
+        return true
+    end
+    print("|cffeba86aBayzUI - Professions|r: " .. (L.ahSearchClosed or "Open the Auction House first to search."))
+    return false
+end
+ns.SearchAuctionHouse = searchAuctionHouse
+
+local DUNGEON_TOKENS = {
+    { key = "rfc", ko = "성난불길 협곡", en = "Ragefire Chasm" },
+    { key = "thanes", ko = "영주의 전당", en = "Hall of Thanes" },
+    { key = "dm", ko = "죽음의 폐광", en = "Deadmines" },
+    { key = "wc", ko = "통곡의 동굴", en = "Wailing Caverns" },
+    { key = "rol", ko = "로데론의 폐허", en = "Ruins of Lordaeron" },
+    { key = "sfk", ko = "그림자송곳니 성채", en = "Shadowfang Keep" },
+    { key = "bfd", ko = "검은심연 나락", en = "Blackfathom Deeps" },
+    { key = "stocks", ko = "스톰윈드 지하감옥", en = "Stockade" },
+    { key = "excav", ko = "발굴 현장: 저습지", en = "Excavation Site: Wetlands" },
+    { key = "gnomer", ko = "놈리건", en = "Gnomeregan" },
+    { key = "rfk", ko = "가시덩굴 우리", en = "Razorfen Kraul" },
+    { key = "rfd", ko = "가시덩굴 구릉", en = "Razorfen Downs" },
+    { key = "sm", ko = "붉은십자군 수도원", en = "Scarlet Monastery" },
+    { key = "drowned", ko = "가라앉은 도시", en = "Drowned City" },
+    { key = "krol", ko = "크롤도크 보루", en = "Krol'dok Stronghold" },
+    { key = "ulda", ko = "울다만", en = "Uldaman" },
+    { key = "zf", ko = "줄파락", en = "Zul'Farrak" },
+    { key = "mara", ko = "마라우돈", en = "Maraudon" },
+    { key = "alcaz", ko = "알카즈 감옥", en = "Alcaz Prison" },
+    { key = "st", ko = "아탈학카르 신전", en = "Sunken Temple" },
+    { key = "brd", ko = "검은바위 나락", en = "Blackrock Depths" },
+    { key = "blackmaw", ko = "검은아귀 요새", en = "Blackmaw Hold" },
+    { key = "ubrs", ko = "검은바위 첨탑 상층", en = "Upper Blackrock Spire" },
+    { key = "lbrs", ko = "검은바위 첨탑", en = "Blackrock Spire" },
+    { key = "dmaul", ko = "혈투의 전장", en = "Dire Maul" },
+    { key = "strat", ko = "스트라솔름", en = "Stratholme" },
+    { key = "scholo", ko = "스칼로맨스", en = "Scholomance" },
+    { key = "shaper", ko = "구체자의 정원", en = "Shaper's Terrace" },
+    { key = "onyxia", ko = "오닉시아의 둥지", en = "Onyxia's Lair" },
+    { key = "mc", ko = "화산 심장부", en = "Molten Core" },
+    { key = "bwl", ko = "검은날개 둥지", en = "Blackwing Lair" },
+    { key = "aq", ko = "안퀴라즈", en = "Ahn'Qiraj" },
+    { key = "naxx", ko = "낙스라마스", en = "Naxxramas" },
+    { key = "zg", ko = "줄구룹", en = "Zul'Gurub" },
+    { key = "hyjal-summit", ko = "하이잘 정상", en = "Hyjal Summit" },
+    { key = "barrow-deeps", ko = "지하 심굴", en = "Barrow Deeps" },
+    { key = "barrow-deeps", ko = "지하굴", en = "Barrow Deeps" },
+}
+
+local function extractDungeonInfo(r)
+    if not r then return nil, nil end
+    local srcKo = r[R_SRC_KO] or ""
+    local srcEn = r[R_SRC_EN] or ""
+    local lowerEn = srcEn:lower()
+    for _, d in ipairs(DUNGEON_TOKENS) do
+        if (srcKo ~= "" and srcKo:find(d.ko, 1, true)) or (lowerEn ~= "" and lowerEn:find(d.en:lower(), 1, true)) then
+            return d.key, ns.IS_KO and d.ko or d.en
+        end
+    end
+    return nil, nil
+end
+
+refreshKPIStrip = function()
+    if not (panelFrameEntry and panelFrameEntry.kpi) then return end
+    local kpi = panelFrameEntry.kpi
+    local craftBag, craftBank, profitable, missing = 0, 0, 0, 0
+    local data = currentProf and ns.Data[currentProf]
+    if data and type(data.recipes) == "table" then
+        for _, r in ipairs(data.recipes) do
+            if not RecipeBrowserWindow.isUnreleased(r)
+                and not (ns.DB and ns.DB.hideOtherFaction and hasOtherFaction(r)) then
+                local bMax, bkMax = RecipeBrowserWindow.craftableCounts(r)
+                if bMax > 0 then
+                    craftBag = craftBag + 1
+                elseif bkMax > 0 then
+                    craftBank = craftBank + 1
+                else
+                    missing = missing + 1
+                end
+                if RecipeBrowserWindow.isProfitable(r) then
+                    profitable = profitable + 1
+                end
+            end
+        end
+    end
+    local hyjal = safeItemCount(274030, true)
+    local favor = ns.Favor and ns.Favor.Have and ns.Favor.Have()
+    if kpi.craftable then
+        local val = craftBank > 0 and (craftBag .. " (+" .. craftBank .. ")") or tostring(craftBag)
+        kpi.craftable:SetText("|cff56c896" .. (L.kpiCraftable or "Craftable") .. "|r  |cffedf4f7" .. val .. "|r")
+    end
+    if kpi.profitable then
+        kpi.profitable:SetText("|cff7ddc8a" .. (L.kpiProfitable or "Profitable") .. "|r  |cffedf4f7" .. profitable .. "|r")
+        if kpi.profitable.SetSelected then kpi.profitable:SetSelected(ns.DB and ns.DB.onlyProfit == true) end
+    end
+    if kpi.missing then
+        kpi.missing:SetText("|cffEA837E" .. (L.kpiMissing or "Short mats") .. "|r  |cffedf4f7" .. missing .. "|r")
+    end
+    if kpi.hyjal then
+        kpi.hyjal:SetText("|cff4bc8e8" .. (L.kpiHyjal or "Hyjal Ess.") .. "|r  |cffedf4f7" .. hyjal .. "|r")
+    end
+    if kpi.favor then
+        local fv = favor ~= nil and tostring(favor) or "-"
+        kpi.favor:SetText("|cffeba86a" .. (L.kpiFavor or "Favor") .. "|r  |cffedf4f7" .. fv .. "|r")
+    end
+end
+
+local function collectRecipeMissingAH(r)
+    local items = {}
+    if not (r and type(r[R_REAG]) == "table") then return items end
+    for _, rg in ipairs(r[R_REAG]) do
+        local id, need = rg[1], rg[2] or 1
+        if id and id > 0 then
+            local have = safeItemCount(id, true)
+            local haveBag = safeItemCount(id, false)
+            if have < haveBag then have = haveBag end
+            local miss = need - have
+            if miss > 0 then
+                items[#items + 1] = {
+                    itemID = id,
+                    name = resolveItemName(id),
+                    count = miss,
+                    source = "BayzUI-Professions",
+                }
+            end
+        end
+    end
+    return items
 end
 
 function refreshDetail()
@@ -2068,51 +2694,153 @@ function refreshDetail()
 
     dataEntry.skill:SetText(L.skill .. "  " .. resolveSkillText(r))
 
-    local where = resolveRecipeSrc(r)
+    local srcLines = {}
+    local rawSrc = resolveRecipeSrc(r)
+    if rawSrc ~= "" then srcLines[#srcLines + 1] = "|cffeba86a[" .. (L.detailSourceLabel or "Source") .. "]|r " .. rawSrc end
     local recipeItem = r[ns.R_BOOK or 20]
     if recipeItem then
         local book = resolveItemName(recipeItem) or ("#" .. recipeItem)
-        local text = (where == "" and L.recipeBookUnknown or L.recipeBook):format(book)
-        where = (where ~= "" and (where .. "\n") or "") .. text
+        local text = (rawSrc == "" and L.recipeBookUnknown or L.recipeBook):format(book)
+        srcLines[#srcLines + 1] = (rawSrc == "" and ("|cffeba86a[" .. (L.detailSourceLabel or "Source") .. "]|r ") or "") .. text
     end
-
-    local okRep, repLine = pcall(RecipeBrowserWindow.repText, r)
-    if okRep and repLine then where = (where ~= "" and (where .. "\n") or "") .. repLine end
-
     local okSeen, seen = pcall(RecipeBrowserWindow.sharedSourceText, r)
-    if okSeen and seen then where = (where ~= "" and (where .. "\n") or "") .. seen end
+    if okSeen and seen then srcLines[#srcLines + 1] = seen end
+    local where = table.concat(srcLines, "\n")
 
-    local favorNeed = ns.Favor and ns.Favor.RecipeCost(r, resolveRecipeSrc(r))
+    local metaLines = {}
+    local okRep, repLine = pcall(RecipeBrowserWindow.repText, r)
+    if okRep and repLine then metaLines[#metaLines + 1] = "|cff4bc8e8[" .. (L.detailRepLabel or "Rep") .. "]|r " .. repLine end
+
+    local favorNeed = ns.Favor and ns.Favor.RecipeCost(r, rawSrc)
     local okFavor, favorLine = false, nil
     if favorNeed then okFavor, favorLine = pcall(RecipeBrowserWindow.favorLine, favorNeed) end
-    if okFavor and favorLine then where = (where ~= "" and (where .. "\n") or "") .. favorLine end
+    if okFavor and favorLine then metaLines[#metaLines + 1] = "|cffeba86a[" .. (L.detailFavorLabel or "Favor") .. "]|r " .. favorLine end
 
     local okProfit, profitLine = pcall(RecipeBrowserWindow.profitText, r)
-
     if not (okProfit and profitLine) then
         okProfit, profitLine = pcall(RecipeBrowserWindow.costText, r)
     end
-    if okProfit and profitLine then where = (where ~= "" and (where .. "\n") or "") .. profitLine end
+    if okProfit and profitLine then metaLines[#metaLines + 1] = "|cff7ddc8a[" .. (L.detailProfitLabel or "Economy") .. "]|r " .. profitLine end
+    local metaText = table.concat(metaLines, "\n")
+
     dataEntry.favorBtn.need = favorNeed
-    dataEntry.favorBtn:SetShown(favorNeed ~= nil)
+    if dataEntry.queueCount then
+        local qCount = ns.CraftQueue and ns.CraftQueue.CountOf and ns.CraftQueue.CountOf(r[R_SPELL]) or 0
+        dataEntry.source:ClearAllPoints()
+        dataEntry.source:SetPoint("TOPLEFT", dataEntry.name, "BOTTOMLEFT", 0, -6)
+        if qCount > 0 then
+            dataEntry.queueCount:SetText("|cff7ddc8a" .. L.queueAddedCount:format(qCount) .. "|r")
+            dataEntry.queueCount:Show()
+            dataEntry.source:SetPoint("RIGHT", dataEntry.queueCount, "LEFT", -6, 0)
+        else
+            dataEntry.queueCount:SetText("")
+            dataEntry.queueCount:Hide()
+            dataEntry.source:SetPoint("RIGHT", dataEntry.qAdd1, "LEFT", -6, 0)
+        end
+    end
+
+    if ns.SyncLiveRecipeReagents then ns.SyncLiveRecipeReagents(r) end
+    local missingList = collectRecipeMissingAH(r)
+    local dgKey, dgName = extractDungeonInfo(r)
+    dataEntry.dungeonKey, dataEntry.dungeonName = dgKey, dgName
+    if dataEntry.actionBar then
+        local ax = 0
+        local function placeAct(btn, show)
+            if not btn then return end
+            btn:SetShown(show)
+            if show then
+                btn:ClearAllPoints()
+                btn:SetPoint("LEFT", dataEntry.actionBar, "LEFT", ax, 0)
+                ax = ax + (btn:GetWidth() or 86) + 6
+            end
+        end
+        if dataEntry.cartMissingBtn then
+            if dataEntry.cartMissingBtn.SetDisabledVisual then
+                dataEntry.cartMissingBtn:SetDisabledVisual(#missingList == 0)
+            end
+            placeAct(dataEntry.cartMissingBtn, true)
+        end
+        placeAct(dataEntry.ahSearchBtn, true)
+        placeAct(dataEntry.gfBtn, dgKey ~= nil)
+        placeAct(dataEntry.favorBtn, favorNeed ~= nil)
+    else
+        dataEntry.favorBtn:SetShown(favorNeed ~= nil)
+    end
+
     dataEntry.where:SetText(where)
     local whVal = (where ~= "") and (dataEntry.where:GetStringHeight() or 0) or 0
-    dataEntry.desc:SetHeight(math.max(50, (dataEntry.descBase or 170) - whVal))
+    local mhVal = 0
+    if dataEntry.metaBadge then
+        dataEntry.metaBadge:SetText(metaText)
+        dataEntry.metaBadge:SetShown(metaText ~= "")
+        dataEntry.metaBadge:ClearAllPoints()
+        if where ~= "" then
+            dataEntry.metaBadge:SetPoint("TOPLEFT", dataEntry.where, "BOTTOMLEFT", 0, -4)
+        else
+            dataEntry.metaBadge:SetPoint("TOPLEFT", dataEntry.actionBar or dataEntry.skill, "BOTTOMLEFT", 0, -8)
+        end
+        dataEntry.metaBadge:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
+        mhVal = (metaText ~= "") and ((dataEntry.metaBadge:GetStringHeight() or 0) + 4) or 0
+        dataEntry.desc:ClearAllPoints()
+        if metaText ~= "" then
+            dataEntry.desc:SetPoint("TOPLEFT", dataEntry.metaBadge, "BOTTOMLEFT", 0, -8)
+        elseif where ~= "" then
+            dataEntry.desc:SetPoint("TOPLEFT", dataEntry.where, "BOTTOMLEFT", 0, -8)
+        else
+            dataEntry.desc:SetPoint("TOPLEFT", dataEntry.actionBar or dataEntry.skill, "BOTTOMLEFT", 0, -8)
+        end
+        dataEntry.desc:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
+    end
+    dataEntry.desc:SetHeight(math.max(46, (dataEntry.descBase or 120) - whVal - mhVal))
     if r[R_QTY] and r[R_QTY] > 1 then
         dataEntry.qty:SetText(L.makes:format(r[R_QTY]))
     else
         dataEntry.qty:SetText("")
     end
 
+    if dataEntry.craftAvail then
+        local bagCraft, bankCraft = RecipeBrowserWindow.craftableCounts(r)
+        if bagCraft > 0 and bankCraft > bagCraft then
+            dataEntry.craftAvail:SetText("|cff56c896" .. (L.craftBagCount or "Craftable (%d)"):format(bagCraft) .. "|r  |cff4bc8e8" .. (L.craftBankPlus or "Bank+ (%d)"):format(bankCraft) .. "|r")
+            dataEntry.craftAvail:Show()
+        elseif bagCraft > 0 then
+            dataEntry.craftAvail:SetText("|cff56c896" .. (L.craftBagCount or "Craftable (%d)"):format(bagCraft) .. "|r")
+            dataEntry.craftAvail:Show()
+        elseif bankCraft > 0 then
+            dataEntry.craftAvail:SetText("|cff4bc8e8" .. (L.craftBankPlus or "Bank+ (%d)"):format(bankCraft) .. "|r")
+            dataEntry.craftAvail:Show()
+        else
+            dataEntry.craftAvail:SetText("")
+            dataEntry.craftAvail:Hide()
+        end
+    end
     for index, actionBtn in ipairs(dataEntry.reagents) do
         local rgVal = r[R_REAG][index]
         if rgVal then
             local entityID, need = rgVal[1], rgVal[2]
             actionBtn.itemID = entityID
+            actionBtn.need = need
             actionBtn.tex:SetTexture(resolveItemIcon(entityID, nil))
-            local have = queryItemCountAPI(entityID, true) or 0
-            local columnIndex = (have >= need) and "|cffedf4f7" or "|cff63727b"
-            actionBtn.text:SetText(columnIndex .. have .. "/" .. need .. "|r  " .. resolveQualityHex(entityID) .. resolveItemName(entityID) .. "|r")
+            local haveBag = safeItemCount(entityID, false)
+            local have = safeItemCount(entityID, true)
+            if have < haveBag then have = haveBag end
+            local miss = math.max(0, need - have)
+            actionBtn.missing = miss
+            local countColor
+            if haveBag >= need then
+                countColor = "|cffedf4f7"
+            elseif have >= need then
+                countColor = "|cff4bc8e8"
+            else
+                countColor = "|cffEA837E"
+            end
+            actionBtn.text:SetText(countColor .. have .. "/" .. need .. "|r  " .. resolveQualityHex(entityID) .. resolveItemName(entityID) .. "|r")
+            if actionBtn.cartBtn then
+                actionBtn.cartBtn:SetShown(miss > 0)
+                actionBtn.text:ClearAllPoints()
+                actionBtn.text:SetPoint("LEFT", actionBtn.tex, "RIGHT", 6, 0)
+                actionBtn.text:SetPoint("RIGHT", actionBtn, "RIGHT", miss > 0 and -24 or 0, 0)
+            end
             actionBtn:Show()
         else
             actionBtn:Hide()
@@ -2181,37 +2909,80 @@ function RecipeBrowserWindow.buildCheck(parent, label, key)
     return checkWidget
 end
 
-function RecipeBrowserWindow.createRecipeFlatButton(parent, w, h, isAccent, onClick)
+local BUTTON_TONES = {
+    steel = { bg = { 0.114, 0.157, 0.192, 0.96 }, bd = { 0.204, 0.298, 0.357, 1.00 }, txt = { 0.929, 0.957, 0.969, 1.00 } },
+    gold  = { bg = { 0.240, 0.180, 0.110, 0.96 }, bd = { 0.922, 0.659, 0.416, 1.00 }, txt = { 0.960, 0.800, 0.520, 1.00 } },
+    green = { bg = { 0.095, 0.205, 0.155, 0.96 }, bd = { 0.337, 0.784, 0.588, 1.00 }, txt = { 0.620, 0.930, 0.760, 1.00 } },
+    red   = { bg = { 0.235, 0.105, 0.115, 0.96 }, bd = { 0.878, 0.388, 0.361, 1.00 }, txt = { 0.980, 0.860, 0.850, 1.00 } },
+    blue  = { bg = { 0.095, 0.175, 0.225, 0.96 }, bd = { 0.294, 0.784, 0.910, 1.00 }, txt = { 0.680, 0.920, 0.980, 1.00 } },
+}
+
+function RecipeBrowserWindow.createRecipeFlatButton(parent, w, h, toneOrAccent, onClick)
     local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
     b:SetSize(w, h)
     ns.UIKit:ApplyBackdrop(b, 1, 1)
-    if ns.Skin then ns.Skin.Button(b, isAccent and "gold") end
+    local tone = type(toneOrAccent) == "string" and toneOrAccent or (toneOrAccent and "gold" or "steel")
+    b._tone = tone
+    b._selected = false
+    b._disabledVisual = false
+    if ns.Skin then ns.Skin.Button(b, tone ~= "steel" and tone or nil) end
+    local label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    label:SetPoint("CENTER")
+    b.label = label
     local function applyNormalButtonLook()
-        if isAccent then
-            b:SetBackdropColor(0.24, 0.18, 0.12, 0.96)
+        local spec = BUTTON_TONES[b._tone] or BUTTON_TONES.steel
+        if b._disabledVisual then
+            b:SetBackdropColor(0.085, 0.110, 0.135, 0.72)
+            b:SetBackdropBorderColor(0.180, 0.230, 0.270, 0.80)
+            label:SetTextColor(0.48, 0.54, 0.59, 0.85)
+            b:SetAlpha(0.65)
+            return
+        end
+        b:SetAlpha(1)
+        if b._selected then
+            b:SetBackdropColor(0.24, 0.18, 0.105, 1)
             b:SetBackdropBorderColor(unpack(Theme.accent))
+            label:SetTextColor(1.0, 0.88, 0.62, 1)
         else
-            b:SetBackdropColor(unpack(Theme.bgSub))
-            b:SetBackdropBorderColor(unpack(Theme.border))
+            b:SetBackdropColor(unpack(spec.bg))
+            b:SetBackdropBorderColor(unpack(spec.bd))
+            label:SetTextColor(unpack(spec.txt))
         end
     end
     applyNormalButtonLook()
     b.normalStyle = applyNormalButtonLook
-    local label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("CENTER")
-    label:SetTextColor(unpack(isAccent and Theme.accent or Theme.text))
-    b.label = label
+    function b:SetTone(newTone)
+        self._tone = newTone or "steel"
+        if ns.Skin then ns.Skin.Button(self, self._tone ~= "steel" and self._tone or nil) end
+        applyNormalButtonLook()
+    end
+    function b:SetSelected(on)
+        self._selected = on and true or false
+        if ns.Skin then ns.Skin.Select(self, self._selected) end
+        applyNormalButtonLook()
+    end
+    function b:SetDisabledVisual(off)
+        self._disabledVisual = off and true or false
+        applyNormalButtonLook()
+    end
     function b:SetText(txt)
         label:SetText(txt or "")
         ns.UIKit:FitFontString(label, (b:GetWidth() or w) - 8, 1)
     end
     function b:GetText() return label:GetText() end
-    b:SetScript("OnEnter", function()
-        b:SetBackdropColor(0.20, 0.24, 0.29, 1)
-        b:SetBackdropBorderColor(unpack(Theme.accent))
+    b:SetScript("OnEnter", function(self)
+        if self._disabledVisual then return end
+        self:SetBackdropColor(0.20, 0.25, 0.31, 1)
+        self:SetBackdropBorderColor(unpack(Theme.accent))
     end)
-    b:SetScript("OnLeave", applyNormalButtonLook)
-    b:SetScript("OnMouseDown", function() label:SetPoint("CENTER", 1, -1) end)
+    b:SetScript("OnLeave", function()
+        applyNormalButtonLook()
+        label:SetPoint("CENTER", 0, 0)
+    end)
+    b:SetScript("OnMouseDown", function(self)
+        if self._disabledVisual then return end
+        label:SetPoint("CENTER", 1, -1)
+    end)
     b:SetScript("OnMouseUp", function() label:SetPoint("CENTER", 0, 0) end)
     if onClick then b:SetScript("OnClick", onClick) end
     return b
@@ -2311,14 +3082,22 @@ function RecipeBrowserWindow.waypointFromSource(src)
     who = who and who:gsub("^sold by%s+", "")
     local mapID = RecipeBrowserWindow.zoneMapID(zone)
     if not (mapID and x and y) then return false end
+    if C_Map.CanSetUserWaypointOnMap then
+        local okCan, allowed = pcall(C_Map.CanSetUserWaypointOnMap, mapID)
+        if okCan and allowed == false then return false end
+    end
     local ok, point = pcall(UiMapPoint.CreateFromCoordinates, mapID, x / 100, y / 100)
     if not ok or not point then return false end
-    pcall(C_Map.SetUserWaypoint, point)
+    local okSet = pcall(C_Map.SetUserWaypoint, point)
+    if not okSet then return false end
     if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
 
     local arrow = _G.BayzUI_WaypointArrow
-    if type(arrow) == "table" and type(arrow.SetLabel) == "function" then
-        pcall(arrow.SetLabel, ((who or "") ~= "" and who) or zone, "BayzUI - Professions")
+    if type(arrow) == "table" then
+        if type(arrow.SetLabel) == "function" then
+            pcall(arrow.SetLabel, ((who or "") ~= "" and who) or zone, "BayzUI - Professions")
+        end
+        if type(arrow.Refresh) == "function" then pcall(arrow.Refresh) end
     end
 
     local padOn = ns.GamePad and ns.GamePad.IsActive()
@@ -2341,24 +3120,567 @@ function RecipeBrowserWindow.findRecipeOnMap(r)
     print("|cffeba86aBayzUI - Professions|r: " .. L.noMapSource:format(resolveRecipeName(r) or "?", src))
 end
 
+function RecipeBrowserWindow.updateQueueTabBadge()
+    if not (panelFrameEntry and panelFrameEntry.queueTab) then return end
+    local n = ns.CraftQueue and ns.CraftQueue.TotalRecipes and ns.CraftQueue.TotalRecipes() or 0
+    if n > 0 then
+        panelFrameEntry.queueTab:SetText(L.queueTabCount:format(n))
+    else
+        panelFrameEntry.queueTab:SetText(L.queueTab)
+    end
+end
+
+function RecipeBrowserWindow.setActiveView(mode)
+    activeView = (mode == "queue") and "queue" or "recipes"
+    if not panelFrameEntry then return end
+    local isQueue = activeView == "queue"
+    if panelFrameEntry.recipesTab then panelFrameEntry.recipesTab:SetSelected(not isQueue) end
+    if panelFrameEntry.queueTab then panelFrameEntry.queueTab:SetSelected(isQueue) end
+    if panelFrameEntry.search then panelFrameEntry.search:SetShown(not isQueue) end
+    if panelFrameEntry.filterButton then panelFrameEntry.filterButton:SetShown(not isQueue) end
+    if panelFrameEntry.profitChip then panelFrameEntry.profitChip:SetShown(not isQueue) end
+    if panelFrameEntry.expandAll then panelFrameEntry.expandAll:SetShown(not isQueue) end
+    if panelFrameEntry.collapseAll then panelFrameEntry.collapseAll:SetShown(not isQueue) end
+    if panelFrameEntry.levelingBtn then panelFrameEntry.levelingBtn:SetShown(not isQueue) end
+    if panelFrameEntry.kpiStrip then panelFrameEntry.kpiStrip:SetShown(not isQueue) end
+    if panelFrameEntry.filterMenu and isQueue then panelFrameEntry.filterMenu:Hide() end
+    if panelFrameEntry.left then panelFrameEntry.left:SetShown(not isQueue) end
+    if panelFrameEntry.detail then panelFrameEntry.detail:SetShown(not isQueue and selectedRecipe ~= nil) end
+    if panelFrameEntry.queueView then panelFrameEntry.queueView:SetShown(isQueue) end
+    if isQueue then
+        RecipeBrowserWindow.refreshQueueView()
+    else
+        RecipeBrowserWindow.renderVisibleRecipeRows()
+        refreshKPIStrip()
+        refreshDetail()
+    end
+end
+
+local Q_ROW_H, Q_MAX_ROWS = 28, 24
+
+function RecipeBrowserWindow.refreshQueueView()
+    RecipeBrowserWindow.updateQueueTabBadge()
+    if not (panelFrameEntry and panelFrameEntry.queueView) then return end
+    local qv = panelFrameEntry.queueView
+    if not qv:IsShown() then return end
+    local agg = ns.CraftQueue and ns.CraftQueue.Aggregate and ns.CraftQueue.Aggregate()
+        or { entries = {}, reagents = {}, missingAH = {}, totalCrafts = 0, totalMissingCost = 0, missingPriceCount = 0, hasAltAPI = false }
+    qv.lastAgg = agg
+
+    local lv = ns.Leveling
+    local fmtMoney = (lv and lv.Money) or function(c) return RecipeBrowserWindow.shortMoney(c) end
+    local sumParts = { L.queueSummary:format(#agg.entries, agg.totalCrafts) }
+    if agg.totalMissingCost and agg.totalMissingCost > 0 then
+        sumParts[#sumParts + 1] = "|cffffd100" .. L.queueMissingCost:format(fmtMoney(agg.totalMissingCost, true)) .. "|r"
+    end
+    if agg.totalProfit ~= nil then
+        local pColor = agg.totalProfit >= 0 and "|cff7ddc8a+" or "|cffEA837E-"
+        local pAbs = math.abs(agg.totalProfit)
+        sumParts[#sumParts + 1] = L.queueEstProfit:format(pColor .. fmtMoney(pAbs, true) .. "|r")
+    end
+    qv.summaryText:SetText(table.concat(sumParts, "  ·  "))
+    local topW = (qv.topBar:GetWidth() or 836) - 380
+    if topW > 80 then ns.UIKit:FitFontString(qv.summaryText, topW, 1) end
+
+    qv.stockNote:SetText(agg.hasAltAPI and ("|cff4bc8e8" .. L.queueInclAlts .. " (BayzUI - Bags)|r")
+        or ("|cffa7b9c5" .. L.queueOwnOnly .. "|r"))
+    qv.qStockBadge:SetText(agg.hasAltAPI and ("|cff4bc8e8" .. L.queueInclAlts .. "|r") or ("|cffa7b9c5" .. L.queueOwnOnly .. "|r"))
+    qv.qLeftTitle:SetText("|cffeba86a" .. L.queueRecipesTitle .. "|r  |cffa7b9c5(" .. #agg.entries .. ")|r")
+    qv.qRightTitle:SetText("|cffeba86a" .. L.queueReagentsTitle .. "|r  |cffa7b9c5(" .. #agg.reagents .. ")|r")
+
+    local hasMissingAH = #agg.missingAH > 0
+    local hasAnyMissing = false
+    local selStillMissing = false
+    for _, rg in ipairs(agg.reagents) do
+        if rg.missing > 0 then
+            hasAnyMissing = true
+            if rg.itemID == selectedQueueReagentID then selStillMissing = true end
+        end
+    end
+    if not selStillMissing then
+        selectedQueueReagentID = nil
+        for _, rg in ipairs(agg.reagents) do
+            if rg.missing > 0 then selectedQueueReagentID = rg.itemID break end
+        end
+    end
+    qv.cartBtn:SetDisabledVisual(not hasMissingAH)
+    qv.sourceBtn:SetDisabledVisual(not hasAnyMissing)
+    qv.clearBtn:SetDisabledVisual(#agg.entries == 0)
+
+    -- Render queued recipes list
+    local recVis = math.max(1, math.min(Q_MAX_ROWS, math.floor(((qv.qLeft:GetHeight() or 400) - 34) / Q_ROW_H)))
+    queueRecipeOffset = math.max(0, math.min(queueRecipeOffset, math.max(0, #agg.entries - recVis)))
+    for i = 1, Q_MAX_ROWS do
+        local row = qv.recipeRows[i]
+        local item = (i <= recVis) and agg.entries[queueRecipeOffset + i] or nil
+        row.data = item
+        if not item then
+            row:Hide()
+        else
+            row:Show()
+            local r = item.recipe
+            row.icon:SetTexture(resolveRecipeIcon(r))
+            local profInfo = item.profID and PROF_BY_ID[item.profID]
+            local profTag = profInfo and (" |cff8398A6[" .. resolveProfName(profInfo) .. "]|r") or ""
+            row.text:SetText(resolveQualityHex(r[R_ITEM]) .. resolveRecipeName(r) .. "|r" .. profTag)
+            row.countText:SetText("|cffffd100" .. tostring(item.count) .. "|r")
+        end
+    end
+    qv.qEmpty:SetShown(#agg.entries == 0)
+    if qv.qLeft.scrollBar then qv.qLeft.scrollBar:Sync() end
+
+    -- Render aggregated reagents list
+    local reagVis = math.max(1, math.min(Q_MAX_ROWS, math.floor(((qv.qRight:GetHeight() or 400) - 34) / Q_ROW_H)))
+    queueReagentOffset = math.max(0, math.min(queueReagentOffset, math.max(0, #agg.reagents - reagVis)))
+    for i = 1, Q_MAX_ROWS do
+        local row = qv.reagentRows[i]
+        local rg = (i <= reagVis) and agg.reagents[queueReagentOffset + i] or nil
+        row.data = rg
+        if not rg then
+            row:Hide()
+        else
+            row:Show()
+            row.icon:SetTexture(resolveItemIcon(rg.itemID, nil))
+            row.selBg:SetShown(rg.itemID == selectedQueueReagentID and rg.missing > 0)
+            row.nameText:SetText(resolveQualityHex(rg.itemID) .. rg.name .. "|r")
+            local stockLine = L.queueNeedHave:format(rg.need, rg.have)
+            if rg.alt and rg.alt > 0 then
+                stockLine = stockLine .. " |cff4bc8e8(" .. L.queueHaveAlt:format(rg.own, rg.alt) .. ")|r"
+            end
+            row.subText:SetText("|cffa7b9c5" .. stockLine .. "|r")
+            if rg.missing > 0 then
+                local missStr = "|cffEA837E" .. L.queueMissingShort:format(rg.missing) .. "|r"
+                if rg.missingCost and rg.missingCost > 0 then
+                    missStr = missStr .. "  " .. RecipeBrowserWindow.shortMoney(rg.missingCost)
+                end
+                row.rightText:SetText(missStr)
+                row.findBtn:Show()
+                row.rightText:ClearAllPoints()
+                row.rightText:SetPoint("RIGHT", row.findBtn, "LEFT", -6, 0)
+            else
+                row.rightText:SetText("|cff7ddc8a" .. L.queueEnough .. "|r")
+                row.findBtn:Hide()
+                row.rightText:ClearAllPoints()
+                row.rightText:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+            end
+        end
+    end
+    qv.qReagEmpty:SetShown(#agg.reagents == 0)
+    if qv.qRight.scrollBar then qv.qRight.scrollBar:Sync() end
+
+    if panelFrameEntry.info then
+        panelFrameEntry.info:SetText(L.queueSummary:format(#agg.entries, agg.totalCrafts) .. "   |cffa7b9c5" .. L.source .. "|r")
+    end
+end
+
+local function buildCraftQueueView(windowFrame)
+    local qv = CreateFrame("Frame", nil, windowFrame)
+    qv:SetPoint("TOPLEFT", 12, -44)
+    qv:SetPoint("BOTTOMRIGHT", -12, 28)
+    qv:Hide()
+    windowFrame.queueView = qv
+
+    local topBar = CreateFrame("Frame", nil, qv, "BackdropTemplate")
+    topBar:SetPoint("TOPLEFT", 0, 0)
+    topBar:SetPoint("TOPRIGHT", 0, 0)
+    topBar:SetHeight(44)
+    ns.UIKit:ApplyBackdrop(topBar)
+    topBar:SetBackdropColor(unpack(Theme.bgSub))
+    topBar:SetBackdropBorderColor(unpack(Theme.border))
+    if ns.Skin then ns.Skin.Card(topBar) end
+    qv.topBar = topBar
+
+    local clearBtn = RecipeBrowserWindow.createRecipeFlatButton(topBar, 64, 24, "red", function()
+        if ns.CraftQueue then ns.CraftQueue.Clear() end
+    end)
+    clearBtn:SetPoint("RIGHT", topBar, "RIGHT", -8, 0)
+    clearBtn:SetText(L.queueClear)
+    clearBtn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.queueClear, 0.906, 0.486, 0.439)
+        GameTooltip:AddLine(L.queueClearTip, 0.929, 0.957, 0.969, true)
+        GameTooltip:Show()
+    end)
+    clearBtn:HookScript("OnLeave", GameTooltip_Hide)
+    qv.clearBtn = clearBtn
+
+    local sourceBtn = RecipeBrowserWindow.createRecipeFlatButton(topBar, 140, 24, "blue", function()
+        local agg = qv.lastAgg
+        local target
+        if agg and agg.reagents then
+            for _, rg in ipairs(agg.reagents) do
+                if rg.itemID == selectedQueueReagentID and rg.missing > 0 then target = rg break end
+            end
+            if not target then
+                for _, rg in ipairs(agg.reagents) do
+                    if rg.missing > 0 then target = rg break end
+                end
+            end
+        end
+        if target and ns.ShowReagentSource then
+            ns.ShowReagentSource(target.itemID, target.name)
+        elseif print then
+            print("|cffeba86aBayzUI - Professions|r: " .. L.reagentNoMissing)
+        end
+    end)
+    sourceBtn:SetPoint("RIGHT", clearBtn, "LEFT", -6, 0)
+    sourceBtn:SetText(L.findReagentSource)
+    sourceBtn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.findReagentSource, unpack(Theme.cyan))
+        GameTooltip:AddLine(L.findReagentSourceTip, 0.929, 0.957, 0.969, true)
+        GameTooltip:Show()
+    end)
+    sourceBtn:HookScript("OnLeave", GameTooltip_Hide)
+    qv.sourceBtn = sourceBtn
+
+    local cartBtn = RecipeBrowserWindow.createRecipeFlatButton(topBar, 156, 24, "gold", function()
+        if ns.CraftQueue and ns.CraftQueue.SendMissingToCart then
+            ns.CraftQueue.SendMissingToCart()
+        end
+    end)
+    cartBtn:SetPoint("RIGHT", sourceBtn, "LEFT", -6, 0)
+    cartBtn:SetText(L.addToAuctionCart)
+    cartBtn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.addToAuctionCart, unpack(Theme.accent))
+        GameTooltip:AddLine(L.addToAuctionCartTip, 0.929, 0.957, 0.969, true)
+        GameTooltip:Show()
+    end)
+    cartBtn:HookScript("OnLeave", GameTooltip_Hide)
+    qv.cartBtn = cartBtn
+
+    local summaryText = topBar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    summaryText:SetPoint("TOPLEFT", 10, -7)
+    summaryText:SetPoint("RIGHT", cartBtn, "LEFT", -10, 0)
+    summaryText:SetJustifyH("LEFT")
+    summaryText:SetWordWrap(false)
+    qv.summaryText = summaryText
+
+    local stockNote = topBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    stockNote:SetPoint("TOPLEFT", 10, -25)
+    stockNote:SetPoint("RIGHT", cartBtn, "LEFT", -10, 0)
+    stockNote:SetJustifyH("LEFT")
+    stockNote:SetWordWrap(false)
+    qv.stockNote = stockNote
+
+    local qLeft = CreateFrame("Frame", nil, qv, "BackdropTemplate")
+    qLeft:SetPoint("TOPLEFT", topBar, "BOTTOMLEFT", 0, -8)
+    qLeft:SetPoint("BOTTOMLEFT", qv, "BOTTOMLEFT", 0, 0)
+    qLeft:SetWidth(390)
+    ns.UIKit:ApplyBackdrop(qLeft)
+    qLeft:SetBackdropColor(unpack(Theme.bgSub))
+    qLeft:SetBackdropBorderColor(unpack(Theme.border))
+    if ns.Skin then ns.Skin.Card(qLeft) end
+    if qLeft.SetClipsChildren then qLeft:SetClipsChildren(true) end
+    qLeft:EnableMouseWheel(true)
+    qLeft:SetScript("OnMouseWheel", function(_, delta)
+        queueRecipeOffset = queueRecipeOffset - delta * 3
+        RecipeBrowserWindow.refreshQueueView()
+    end)
+    qv.qLeft = qLeft
+
+    local qLeftTitle = qLeft:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    qLeftTitle:SetPoint("TOPLEFT", 10, -8)
+    qLeftTitle:SetText(L.queueRecipesTitle)
+    qv.qLeftTitle = qLeftTitle
+
+    local qEmpty = qLeft:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    qEmpty:SetPoint("LEFT", 16, 0)
+    qEmpty:SetPoint("RIGHT", -16, 0)
+    qEmpty:SetJustifyH("CENTER")
+    qEmpty:SetText(L.queueEmpty)
+    qv.qEmpty = qEmpty
+
+    qv.recipeRows = {}
+    for i = 1, Q_MAX_ROWS do
+        local row = CreateFrame("Button", nil, qLeft)
+        row:SetHeight(Q_ROW_H)
+        row:SetPoint("TOPLEFT", 6, -28 - (i - 1) * Q_ROW_H)
+        row:SetPoint("RIGHT", qLeft, "RIGHT", -14, 0)
+        row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(20, 20)
+        row.icon:SetPoint("LEFT", 4, 0)
+        row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+
+        local remBtn = RecipeBrowserWindow.createRecipeFlatButton(row, 20, 20, "red", function()
+            if row.data and ns.CraftQueue then ns.CraftQueue.Remove(row.data.spellID) end
+        end)
+        remBtn:SetPoint("RIGHT", row, "RIGHT", -2, 0)
+        remBtn:SetText("×")
+        remBtn:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(L.queueRemoveTip, 0.906, 0.486, 0.439)
+            GameTooltip:Show()
+        end)
+        remBtn:HookScript("OnLeave", GameTooltip_Hide)
+
+        local p10 = RecipeBrowserWindow.createRecipeFlatButton(row, 28, 20, "steel", function()
+            if row.data and ns.CraftQueue then ns.CraftQueue.Add(row.data.spellID, 10, row.data.profID) end
+        end)
+        p10:SetPoint("RIGHT", remBtn, "LEFT", -3, 0)
+        p10:SetText("+10")
+
+        local p5 = RecipeBrowserWindow.createRecipeFlatButton(row, 24, 20, "steel", function()
+            if row.data and ns.CraftQueue then ns.CraftQueue.Add(row.data.spellID, 5, row.data.profID) end
+        end)
+        p5:SetPoint("RIGHT", p10, "LEFT", -2, 0)
+        p5:SetText("+5")
+
+        local p1 = RecipeBrowserWindow.createRecipeFlatButton(row, 24, 20, "steel", function()
+            if row.data and ns.CraftQueue then ns.CraftQueue.Add(row.data.spellID, 1, row.data.profID) end
+        end)
+        p1:SetPoint("RIGHT", p5, "LEFT", -2, 0)
+        p1:SetText("+1")
+
+        local cnt = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        cnt:SetPoint("RIGHT", p1, "LEFT", -2, 0)
+        cnt:SetWidth(28)
+        cnt:SetJustifyH("CENTER")
+        row.countText = cnt
+
+        local m1 = RecipeBrowserWindow.createRecipeFlatButton(row, 22, 20, "steel", function()
+            if row.data and ns.CraftQueue then ns.CraftQueue.Add(row.data.spellID, -1, row.data.profID) end
+        end)
+        m1:SetPoint("RIGHT", cnt, "LEFT", -2, 0)
+        m1:SetText("-1")
+
+        row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.text:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+        row.text:SetPoint("RIGHT", m1, "LEFT", -6, 0)
+        row.text:SetJustifyH("LEFT")
+        row.text:SetWordWrap(false)
+
+        row:RegisterForClicks("LeftButtonUp")
+        row:SetScript("OnClick", function(self)
+            local d = self.data
+            if not (d and d.recipe) then return end
+            if IsModifiedClick("CHATLINK") then
+                RecipeBrowserWindow.linkRecipe(d.recipe, d.recipe[R_ITEM])
+                return
+            end
+            if d.profID then
+                ns.OpenProfession(d.profID)
+                selectedRecipe = d.recipe
+                RecipeBrowserWindow.setActiveView("recipes")
+            end
+        end)
+        row:SetScript("OnEnter", function(self)
+            local d = self.data
+            if not (d and d.recipe) then return end
+            RecipeBrowserWindow.presentItemTooltip(self, d.recipe[R_ITEM], d.recipe[R_SPELL])
+            local okP, pLine = pcall(RecipeBrowserWindow.profitText, d.recipe)
+            if okP and pLine then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine(pLine, 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+        end)
+        row:SetScript("OnLeave", GameTooltip_Hide)
+        row:Hide()
+        qv.recipeRows[i] = row
+    end
+
+    if ns.GamePad and ns.GamePad.AttachRowListBar then
+        qLeft.scrollBar = ns.GamePad.AttachRowListBar(qLeft, {
+            topOffset = -28, bottomOffset = 4, rightOffset = -3, wheelStep = 3, color = Theme.accent,
+            getState = function()
+                local vis = math.max(1, math.min(Q_MAX_ROWS, math.floor(((qLeft:GetHeight() or 400) - 34) / Q_ROW_H)))
+                return queueRecipeOffset, vis, qv.lastAgg and #qv.lastAgg.entries or 0
+            end,
+            setOffset = function(v) queueRecipeOffset = v; RecipeBrowserWindow.refreshQueueView() end,
+        })
+    end
+
+    local qRight = CreateFrame("Frame", nil, qv, "BackdropTemplate")
+    qRight:SetPoint("TOPLEFT", qLeft, "TOPRIGHT", 8, 0)
+    qRight:SetPoint("BOTTOMRIGHT", qv, "BOTTOMRIGHT", 0, 0)
+    ns.UIKit:ApplyBackdrop(qRight)
+    qRight:SetBackdropColor(unpack(Theme.bgSub))
+    qRight:SetBackdropBorderColor(unpack(Theme.border))
+    if ns.Skin then ns.Skin.Card(qRight) end
+    if qRight.SetClipsChildren then qRight:SetClipsChildren(true) end
+    qRight:EnableMouseWheel(true)
+    qRight:SetScript("OnMouseWheel", function(_, delta)
+        queueReagentOffset = queueReagentOffset - delta * 3
+        RecipeBrowserWindow.refreshQueueView()
+    end)
+    qv.qRight = qRight
+
+    local qRightTitle = qRight:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    qRightTitle:SetPoint("TOPLEFT", 10, -8)
+    qRightTitle:SetText(L.queueReagentsTitle)
+    qv.qRightTitle = qRightTitle
+
+    local qStockBadge = qRight:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    qStockBadge:SetPoint("TOPRIGHT", -12, -9)
+    qStockBadge:SetJustifyH("RIGHT")
+    qv.qStockBadge = qStockBadge
+
+    local qReagEmpty = qRight:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    qReagEmpty:SetPoint("LEFT", 16, 0)
+    qReagEmpty:SetPoint("RIGHT", -16, 0)
+    qReagEmpty:SetJustifyH("CENTER")
+    qReagEmpty:SetText(L.queueReagentsEmpty)
+    qv.qReagEmpty = qReagEmpty
+
+    qv.reagentRows = {}
+    for i = 1, Q_MAX_ROWS do
+        local row = CreateFrame("Button", nil, qRight)
+        row:SetHeight(Q_ROW_H)
+        row:SetPoint("TOPLEFT", 6, -28 - (i - 1) * Q_ROW_H)
+        row:SetPoint("RIGHT", qRight, "RIGHT", -14, 0)
+        row.selBg = row:CreateTexture(nil, "BACKGROUND")
+        row.selBg:SetAllPoints()
+        row.selBg:SetColorTexture(Theme.accent[1], Theme.accent[2], Theme.accent[3], 0.18)
+        row.selBg:Hide()
+        row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(20, 20)
+        row.icon:SetPoint("LEFT", 4, 0)
+        row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+
+        local findBtn = RecipeBrowserWindow.createRecipeFlatButton(row, 44, 20, "blue", function()
+            if row.data and ns.ShowReagentSource then
+                ns.ShowReagentSource(row.data.itemID, row.data.name)
+            end
+        end)
+        findBtn:SetPoint("RIGHT", row, "RIGHT", -2, 0)
+        findBtn:SetText(L.findReagentSourceShort)
+        findBtn:HookScript("OnEnter", function(self)
+            local d = row.data
+            if not d then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L.findReagentSource, unpack(Theme.cyan))
+            GameTooltip:AddLine(d.isFish and L.findSourceFishTip or L.findSourceMapTip, 0.929, 0.957, 0.969, true)
+            GameTooltip:Show()
+        end)
+        findBtn:HookScript("OnLeave", GameTooltip_Hide)
+        row.findBtn = findBtn
+
+        row.rightText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.rightText:SetPoint("RIGHT", findBtn, "LEFT", -6, 0)
+        row.rightText:SetJustifyH("RIGHT")
+        row.rightText:SetWordWrap(false)
+
+        row.nameText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.nameText:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 6, -1)
+        row.nameText:SetPoint("RIGHT", row.rightText, "LEFT", -6, 0)
+        row.nameText:SetJustifyH("LEFT")
+        row.nameText:SetWordWrap(false)
+
+        row.subText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.subText:SetPoint("TOPLEFT", row.nameText, "BOTTOMLEFT", 0, -1)
+        row.subText:SetPoint("RIGHT", row.rightText, "LEFT", -6, 0)
+        row.subText:SetJustifyH("LEFT")
+        row.subText:SetWordWrap(false)
+
+        row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        row:SetScript("OnClick", function(self, button)
+            local d = self.data
+            if not d then return end
+            if IsModifiedClick("CHATLINK") then
+                RecipeBrowserWindow.linkRecipe(nil, d.itemID)
+                return
+            end
+            if button == "RightButton" then
+                if ns.ShowReagentSource then ns.ShowReagentSource(d.itemID, d.name) end
+                return
+            end
+            selectedQueueReagentID = d.itemID
+            RecipeBrowserWindow.refreshQueueView()
+        end)
+        row:SetScript("OnEnter", function(self)
+            local d = self.data
+            if not d then return end
+            RecipeBrowserWindow.presentItemTooltip(self, d.itemID)
+            GameTooltip:AddLine(" ")
+            local stockDetail = L.queueNeedHave:format(d.need, d.have)
+            if d.alt and d.alt > 0 then
+                stockDetail = stockDetail .. " (" .. L.queueHaveAlt:format(d.own, d.alt) .. ")"
+            end
+            GameTooltip:AddLine(stockDetail, 0.929, 0.957, 0.969)
+            if d.unit and ns.Leveling and ns.Leveling.Money then
+                GameTooltip:AddLine(ns.Leveling.Money(d.unit), 1, 0.82, 0)
+            end
+            if type(d.usedBy) == "table" and #d.usedBy > 0 then
+                GameTooltip:AddLine(L.queueUsedIn .. ":", unpack(Theme.accent))
+                for idx = 1, math.min(6, #d.usedBy) do
+                    local u = d.usedBy[idx]
+                    GameTooltip:AddLine("  " .. resolveRecipeName(u.recipe) .. " ×" .. u.count .. " (" .. (u.per * u.count) .. ")", 0.85, 0.90, 0.93)
+                end
+            end
+            if d.missing > 0 then
+                GameTooltip:AddLine(d.isFish and L.findSourceFishTip or L.findSourceMapTip, 0.294, 0.784, 0.910)
+            end
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave", GameTooltip_Hide)
+        row:Hide()
+        qv.reagentRows[i] = row
+    end
+
+    if ns.GamePad and ns.GamePad.AttachRowListBar then
+        qRight.scrollBar = ns.GamePad.AttachRowListBar(qRight, {
+            topOffset = -28, bottomOffset = 4, rightOffset = -3, wheelStep = 3, color = Theme.accent,
+            getState = function()
+                local vis = math.max(1, math.min(Q_MAX_ROWS, math.floor(((qRight:GetHeight() or 400) - 34) / Q_ROW_H)))
+                return queueReagentOffset, vis, qv.lastAgg and #qv.lastAgg.reagents or 0
+            end,
+            setOffset = function(v) queueReagentOffset = v; RecipeBrowserWindow.refreshQueueView() end,
+        })
+    end
+end
+
 function RecipeBrowserWindow.buildProfessionBrowserWindow()
-    local windowFrame, templated = RecipeBrowserWindow.buildBackdropFrame(UIParent, "BayzUIProfessionsFrame")
+    local windowFrame = RecipeBrowserWindow.buildBackdropFrame(UIParent, "BayzUIProfessionsFrame")
     panelFrameEntry = windowFrame
     windowFrame:SetSize(860, 600)
-    if ns.Skin then ns.Skin.PortraitWindow(windowFrame) end
-    local currencyTab = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 86, 24, false, ns.CurrencyPanel.Toggle)
-    currencyTab:SetPoint("TOPRIGHT", -17, -34)
+
+    local currencyTab = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 76, 24, "steel", ns.CurrencyPanel.Toggle)
+    currencyTab:SetPoint("RIGHT", windowFrame.CloseButton, "LEFT", -6, 0)
     currencyTab:SetText(L.currencyTab)
+    currencyTab:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L.currencyTab, unpack(Theme.accent))
+        if L.currencyTabTip then GameTooltip:AddLine(L.currencyTabTip, 0.929, 0.957, 0.969, true) end
+        GameTooltip:Show()
+    end)
+    currencyTab:HookScript("OnLeave", GameTooltip_Hide)
     windowFrame.currencyTab = currencyTab
-    windowFrame:HookScript("OnHide", ns.CurrencyPanel.Hide)
+
+    local queueTab = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 106, 24, "steel", function()
+        RecipeBrowserWindow.setActiveView("queue")
+    end)
+    queueTab:SetPoint("RIGHT", currencyTab, "LEFT", -6, 0)
+    queueTab:SetText(L.queueTab)
+    queueTab:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L.queueTab, unpack(Theme.accent))
+        if L.queueTabTip then GameTooltip:AddLine(L.queueTabTip, 0.929, 0.957, 0.969, true) end
+        GameTooltip:Show()
+    end)
+    queueTab:HookScript("OnLeave", GameTooltip_Hide)
+    windowFrame.queueTab = queueTab
+
+    local recipesTab = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 78, 24, "steel", function()
+        RecipeBrowserWindow.setActiveView("recipes")
+    end)
+    recipesTab:SetPoint("RIGHT", queueTab, "LEFT", -6, 0)
+    recipesTab:SetText(L.recipesTab)
+    recipesTab:SetSelected(true)
+    windowFrame.recipesTab = recipesTab
+
+    if windowFrame.title then
+        windowFrame.title:SetPoint("RIGHT", recipesTab, "LEFT", -10, 0)
+    end
+
     windowFrame:SetFrameStrata("HIGH")
     windowFrame:SetToplevel(true)
     windowFrame:EnableMouse(true)
     windowFrame:Hide()
-    if not templated then
-        windowFrame.fallbackTitle = windowFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        windowFrame.fallbackTitle:SetPoint("TOP", 0, -14)
-    end
     windowFrame.CloseButton:SetScript("OnClick", function()
         windowFrame:Hide()
 
@@ -2368,7 +3690,8 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
         end
     end)
     windowFrame:SetScript("OnHide", function()
-        ns.UpdateTabChecks()
+        if ns.CurrencyPanel and ns.CurrencyPanel.Hide then ns.CurrencyPanel.Hide() end
+        if ns.UpdateTabChecks then ns.UpdateTabChecks() end
     end)
 
     windowFrame:SetMovable(true)
@@ -2397,14 +3720,14 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     end)
 
     local apiInfo = windowFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    apiInfo:SetPoint("BOTTOMLEFT", windowFrame, "BOTTOMLEFT", 22, 9)
+    apiInfo:SetPoint("BOTTOMLEFT", windowFrame, "BOTTOMLEFT", 16, 9)
     apiInfo:SetTextColor(unpack(Theme.text))
     windowFrame.info = apiInfo
 
     local left = CreateFrame("Frame", nil, windowFrame, "BackdropTemplate")
-    left:SetPoint("TOPLEFT", 12, -62)
+    left:SetPoint("TOPLEFT", 12, -98)
     left:SetPoint("BOTTOMLEFT", 12, 28)
-    left:SetWidth(300)
+    left:SetWidth(352)
     windowFrame.left = left
     ns.UIKit:ApplyBackdrop(left)
     left:SetBackdropColor(unpack(Theme.bgSub))
@@ -2412,8 +3735,8 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     if ns.Skin then ns.Skin.Card(left) end
 
     local search = CreateFrame("EditBox", nil, windowFrame, "BackdropTemplate")
-    search:SetPoint("BOTTOMLEFT", left, "TOPLEFT", 60, 4)
-    search:SetPoint("RIGHT", left, "RIGHT", -90, 0)
+    search:SetPoint("TOPLEFT", windowFrame, "TOPLEFT", 12, -44)
+    search:SetWidth(196)
     search:SetHeight(22)
     search:SetFontObject(ChatFontNormal)
     search:SetTextInsets(6, 6, 0, 0)
@@ -2445,23 +3768,108 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     end)
     windowFrame.search = search
 
-    local fbtn = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 84, 22, false)
+    local fbtn = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 88, 22, "steel")
     fbtn:SetPoint("LEFT", search, "RIGHT", 6, 0)
     windowFrame.filterButton = fbtn
 
-    local expandAll = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 104, 22, false, function()
+    local profitChip = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 96, 22, "green", function()
+        if not ns.DB then return end
+        ns.DB.onlyProfit = not ns.DB.onlyProfit
+        scrollOffset = 0
+        if windowFrame.cbProfit then windowFrame.cbProfit:SetChecked(ns.DB.onlyProfit) end
+        RecipeBrowserWindow.refreshActiveView()
+    end)
+    profitChip:SetPoint("LEFT", fbtn, "RIGHT", 6, 0)
+    profitChip:SetText(L.profitSortChip)
+    profitChip:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L.profitSortChip, 0.49, 0.86, 0.54)
+        GameTooltip:AddLine(L.profitSortTip, 0.929, 0.957, 0.969, true)
+        GameTooltip:Show()
+    end)
+    profitChip:HookScript("OnLeave", GameTooltip_Hide)
+    windowFrame.profitChip = profitChip
+
+    local expandAll = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 96, 22, "steel", function()
         RecipeBrowserWindow.setAllRecipeGroupsCollapsed(false)
     end)
-    expandAll:SetPoint("LEFT", fbtn, "RIGHT", 6, 0)
+    expandAll:SetPoint("LEFT", profitChip, "RIGHT", 6, 0)
     expandAll:SetText(L.expandAll)
     windowFrame.expandAll = expandAll
 
-    local collapseAll = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 108, 22, false, function()
+    local collapseAll = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 90, 22, "steel", function()
         RecipeBrowserWindow.setAllRecipeGroupsCollapsed(true)
     end)
     collapseAll:SetPoint("LEFT", expandAll, "RIGHT", 6, 0)
     collapseAll:SetText(L.collapseAll)
     windowFrame.collapseAll = collapseAll
+
+    local levelingBtn = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 114, 22, "gold", function()
+        if ns.ToggleLeveling then ns.ToggleLeveling() end
+    end)
+    levelingBtn:SetPoint("TOPRIGHT", windowFrame, "TOPRIGHT", -12, -44)
+    levelingBtn:SetText(L.levelingBtn or "Leveling Panel")
+    levelingBtn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(L.levelingBtn or "Leveling Panel", unpack(Theme.accent))
+        local tip = ns.LevelingText and ns.LevelingText("tabTip")
+        if tip then GameTooltip:AddLine(tip, 0.929, 0.957, 0.969, true) end
+        GameTooltip:Show()
+    end)
+    levelingBtn:HookScript("OnLeave", GameTooltip_Hide)
+    windowFrame.levelingBtn = levelingBtn
+
+    local kpiStrip = CreateFrame("Frame", nil, windowFrame)
+    kpiStrip:SetPoint("TOPLEFT", windowFrame, "TOPLEFT", 12, -70)
+    kpiStrip:SetPoint("TOPRIGHT", windowFrame, "TOPRIGHT", -12, -70)
+    kpiStrip:SetHeight(22)
+    windowFrame.kpiStrip = kpiStrip
+    windowFrame.kpi = {}
+    local kpiDefs = {
+        { "craftable", "green", function() refreshKPIStrip() end, L.kpiCraftable, L.kpiCraftableTip },
+        { "profitable", "green", function()
+            if not ns.DB then return end
+            ns.DB.onlyProfit = not ns.DB.onlyProfit
+            scrollOffset = 0
+            if windowFrame.cbProfit then windowFrame.cbProfit:SetChecked(ns.DB.onlyProfit) end
+            RecipeBrowserWindow.refreshActiveView()
+        end, L.kpiProfitable, L.kpiProfitableTip },
+        { "missing", "red", nil, L.kpiMissing, L.kpiMissingTip },
+        { "hyjal", "blue", function()
+            if ns.CurrencyPanel and ns.CurrencyPanel.Show then ns.CurrencyPanel.Show("hyjal") end
+        end, L.kpiHyjal, L.currencyTabTip },
+        { "favor", "gold", function()
+            if ns.CurrencyPanel and ns.CurrencyPanel.Show then ns.CurrencyPanel.Show("favor") end
+        end, L.kpiFavor, L.currencyOpenFavor },
+    }
+    local kpiButtons = {}
+    for idx, def in ipairs(kpiDefs) do
+        local kb = RecipeBrowserWindow.createRecipeFlatButton(kpiStrip, 160, 22, def[2], def[3])
+        kb:SetText(def[4] or def[1])
+        kb:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(def[4] or def[1], unpack(Theme.accent))
+            if def[5] then GameTooltip:AddLine(def[5], 0.929, 0.957, 0.969, true) end
+            GameTooltip:Show()
+        end)
+        kb:HookScript("OnLeave", GameTooltip_Hide)
+        windowFrame.kpi[def[1]] = kb
+        kpiButtons[idx] = kb
+    end
+    windowFrame.kpiButtons = kpiButtons
+    local function layoutKpiStrip()
+        local totalW = kpiStrip:GetWidth() or ((windowFrame:GetWidth() or 860) - 24)
+        local gap = 6
+        local n = #kpiButtons
+        local bw = math.max(90, math.floor((totalW - gap * (n - 1)) / n))
+        for idx, kb in ipairs(kpiButtons) do
+            kb:ClearAllPoints()
+            kb:SetWidth(bw)
+            kb:SetPoint("LEFT", kpiStrip, "LEFT", (idx - 1) * (bw + gap), 0)
+        end
+    end
+    kpiStrip:HookScript("OnSizeChanged", layoutKpiStrip)
+    layoutKpiStrip()
 
     local menu = CreateFrame("Frame", nil, windowFrame, "BackdropTemplate")
     ns.UIKit:ApplyBackdrop(menu)
@@ -2471,8 +3879,19 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     menu:SetPoint("TOPLEFT", fbtn, "BOTTOMLEFT", 0, -2)
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu:SetFrameLevel(windowFrame:GetFrameLevel() + 30)
+    menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
     menu:Hide()
+    local menuDismiss = CreateFrame("Frame")
+    menuDismiss:SetScript("OnEvent", function()
+        if menu:IsShown()
+            and not (menu.IsMouseOver and menu:IsMouseOver())
+            and not (fbtn.IsMouseOver and fbtn:IsMouseOver()) then
+            menu:Hide()
+        end
+    end)
+    menu:HookScript("OnShow", function() pcall(menuDismiss.RegisterEvent, menuDismiss, "GLOBAL_MOUSE_DOWN") end)
+    menu:HookScript("OnHide", function() pcall(menuDismiss.UnregisterEvent, menuDismiss, "GLOBAL_MOUSE_DOWN") end)
     windowFrame.filterMenu = menu
 
     local cbNew = RecipeBrowserWindow.buildCheck(menu, "onlyNew", "onlyNew")
@@ -2488,7 +3907,7 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     local cbCurrency = RecipeBrowserWindow.buildCheck(menu, "onlyCurrency", "onlyCurrency")
     local cbRep = RecipeBrowserWindow.buildCheck(menu, "onlyRep", "onlyRep")
     windowFrame.cbHide, windowFrame.cbCan, windowFrame.cbAll, windowFrame.cbFaction = cbHide, cbCan, cbAll, cbFaction
-    windowFrame.cbCurrency, windowFrame.cbRep = cbCurrency, cbRep
+    windowFrame.cbCurrency, windowFrame.cbRep, windowFrame.cbProfit = cbCurrency, cbRep, cbProfit
     windowFrame.checks = { cbNew, cbCap, cbHide, cbCan, cbAll, cbFaction, cbUnknown, cbFav, cbProfit, cbCurrency, cbRep }
 
     function windowFrame.LayoutFilterMenu()
@@ -2530,6 +3949,9 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
             nodeEntry = nodeEntry + 1
         end
         fbtn:SetText(nodeEntry > 0 and (L.filter .. " (" .. nodeEntry .. ")") or L.filter)
+        if profitChip then
+            profitChip:SetSelected(ns.DB.onlyProfit == true)
+        end
     end
 
     fbtn:SetScript("OnClick", function()
@@ -2542,7 +3964,7 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
         local rowWidget = CreateFrame("Button", nil, left)
         rowWidget:SetHeight(ROW_H)
         rowWidget:SetPoint("TOPLEFT", 6, -6 - (index - 1) * ROW_H)
-        rowWidget:SetPoint("RIGHT", left, "RIGHT", -22, 0)
+        rowWidget:SetPoint("RIGHT", left, "RIGHT", -18, 0)
         rowWidget.headerBg = rowWidget:CreateTexture(nil, "BACKGROUND")
         rowWidget.headerBg:SetAllPoints()
         rowWidget.headerBg:SetColorTexture(0.922, 0.659, 0.416, 0.16)
@@ -2568,10 +3990,14 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
         rowWidget.right:SetPoint("RIGHT", -4, 0)
 
         rowWidget.profit = rowWidget:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        rowWidget.profit:SetPoint("RIGHT", rowWidget.right, "LEFT", -6, 0)
+        rowWidget.profit:SetPoint("RIGHT", rowWidget.right, "LEFT", -8, 0)
         rowWidget.profit:SetJustifyH("RIGHT")
         rowWidget.profit:SetWordWrap(false)
         rowWidget.profit:Hide()
+        rowWidget.profitBg = rowWidget:CreateTexture(nil, "BORDER")
+        rowWidget.profitBg:SetPoint("TOPLEFT", rowWidget.profit, "TOPLEFT", -4, 1)
+        rowWidget.profitBg:SetPoint("BOTTOMRIGHT", rowWidget.profit, "BOTTOMRIGHT", 4, -1)
+        rowWidget.profitBg:Hide()
 
         local star = CreateFrame("Button", nil, rowWidget)
         star:SetSize(16, 16)
@@ -2629,13 +4055,18 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     end
 
     local sliderWidget = CreateFrame("Slider", nil, left, "BackdropTemplate")
-    sliderWidget:SetPoint("TOPRIGHT", -5, -8)
-    sliderWidget:SetPoint("BOTTOMRIGHT", -5, 8)
-    sliderWidget:SetWidth(12)
+    sliderWidget:SetPoint("TOPRIGHT", -4, -6)
+    sliderWidget:SetPoint("BOTTOMRIGHT", -4, 6)
+    sliderWidget:SetWidth(8)
     sliderWidget:SetOrientation("VERTICAL")
-    sliderWidget:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
-    sliderWidget:SetBackdropColor(0.071, 0.094, 0.122, 0.7)
-    sliderWidget:SetThumbTexture("Interface\\Buttons\\UI-ScrollBar-Knob")
+    local trackTex = sliderWidget:CreateTexture(nil, "BACKGROUND")
+    trackTex:SetAllPoints()
+    trackTex:SetColorTexture(0.071, 0.094, 0.122, 0.85)
+    local thumbTex = sliderWidget:CreateTexture(nil, "OVERLAY")
+    thumbTex:SetSize(6, 36)
+    thumbTex:SetColorTexture(Theme.accent[1], Theme.accent[2], Theme.accent[3], 0.78)
+    sliderWidget:SetThumbTexture(thumbTex)
+    if ns.Skin and ns.Skin.Scroll then ns.Skin.Scroll(trackTex, thumbTex) end
     sliderWidget:SetValueStep(1)
     sliderWidget:SetObeyStepOnDrag(true)
     sliderWidget:SetScript("OnValueChanged", function(_, v)
@@ -2680,7 +4111,7 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     end)
     dataEntry.icon = iconTex
 
-    local mapBtn = RecipeBrowserWindow.createRecipeFlatButton(dataEntry, 102, 22, false, function()
+    local mapBtn = RecipeBrowserWindow.createRecipeFlatButton(dataEntry, 102, 22, "steel", function()
         if selectedRecipe then
             RecipeBrowserWindow.findRecipeOnMap(selectedRecipe)
         end
@@ -2716,11 +4147,47 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     starBtn:SetScript("OnLeave", GameTooltip_Hide)
     dataEntry.star = starBtn
 
-    local favorBtn = RecipeBrowserWindow.createRecipeFlatButton(dataEntry, 102, 22, false, function(self)
+    local qAdd10 = RecipeBrowserWindow.createRecipeFlatButton(dataEntry, 32, 22, "green", function()
+        if selectedRecipe and ns.CraftQueue then
+            ns.CraftQueue.Add(selectedRecipe[R_SPELL], 10, (ns.ResolveRecipeProfessionKey and ns.ResolveRecipeProfessionKey()[selectedRecipe]) or currentProf)
+        end
+    end)
+    qAdd10:SetPoint("TOPRIGHT", dataEntry, "TOPRIGHT", -14, -42)
+    qAdd10:SetText("+10")
+    local qAdd5 = RecipeBrowserWindow.createRecipeFlatButton(dataEntry, 28, 22, "green", function()
+        if selectedRecipe and ns.CraftQueue then
+            ns.CraftQueue.Add(selectedRecipe[R_SPELL], 5, (ns.ResolveRecipeProfessionKey and ns.ResolveRecipeProfessionKey()[selectedRecipe]) or currentProf)
+        end
+    end)
+    qAdd5:SetPoint("RIGHT", qAdd10, "LEFT", -3, 0)
+    qAdd5:SetText("+5")
+    local qAdd1 = RecipeBrowserWindow.createRecipeFlatButton(dataEntry, 28, 22, "green", function()
+        if selectedRecipe and ns.CraftQueue then
+            ns.CraftQueue.Add(selectedRecipe[R_SPELL], 1, (ns.ResolveRecipeProfessionKey and ns.ResolveRecipeProfessionKey()[selectedRecipe]) or currentProf)
+        end
+    end)
+    qAdd1:SetPoint("RIGHT", qAdd5, "LEFT", -3, 0)
+    qAdd1:SetText("+1")
+    for _, qb in ipairs({ qAdd1, qAdd5, qAdd10 }) do
+        qb:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(L.queueAddLabel .. " (" .. self:GetText() .. ")", 0.49, 0.86, 0.54)
+            GameTooltip:AddLine(L.queueTabTip, 0.929, 0.957, 0.969, true)
+            GameTooltip:Show()
+        end)
+        qb:HookScript("OnLeave", GameTooltip_Hide)
+    end
+    local qCountLabel = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    qCountLabel:SetPoint("RIGHT", qAdd1, "LEFT", -6, 0)
+    qCountLabel:SetJustifyH("RIGHT")
+    qCountLabel:Hide()
+    dataEntry.queueCount = qCountLabel
+    dataEntry.qAdd1, dataEntry.qAdd5, dataEntry.qAdd10 = qAdd1, qAdd5, qAdd10
+
+    local favorBtn = RecipeBrowserWindow.createRecipeFlatButton(dataEntry, 96, 22, "steel", function(self)
         if GameTooltip_Hide then GameTooltip_Hide() end
         ns.CurrencyPanel.Show("favor", self.need)
     end)
-    favorBtn:SetPoint("TOPRIGHT", dataEntry, "TOPRIGHT", -14, -71)
     favorBtn:SetText(L.favorRoute)
     favorBtn:HookScript("OnEnter", function(self) RecipeBrowserWindow.showFavorTooltip(self, self.need) end)
     favorBtn:HookScript("OnLeave", GameTooltip_Hide)
@@ -2734,27 +4201,103 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
 
     dataEntry.source = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     dataEntry.source:SetPoint("TOPLEFT", dataEntry.name, "BOTTOMLEFT", 0, -6)
-    dataEntry.source:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
+    dataEntry.source:SetPoint("RIGHT", qAdd1, "LEFT", -6, 0)
     dataEntry.source:SetJustifyH("LEFT")
+    if dataEntry.source.SetWordWrap then dataEntry.source:SetWordWrap(false) end
 
     dataEntry.skill = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    dataEntry.skill:SetPoint("TOPLEFT", iconTex, "BOTTOMLEFT", 0, -12)
+    dataEntry.skill:SetPoint("TOPLEFT", iconTex, "BOTTOMLEFT", 0, -10)
 
     dataEntry.qty = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    dataEntry.qty:SetPoint("LEFT", dataEntry.skill, "RIGHT", 24, 0)
+    dataEntry.qty:SetPoint("LEFT", dataEntry.skill, "RIGHT", 18, 0)
 
-    dataEntry.desc = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    dataEntry.craftAvail = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    dataEntry.craftAvail:SetPoint("LEFT", dataEntry.qty, "RIGHT", 10, 0)
+    dataEntry.craftAvail:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
+    dataEntry.craftAvail:SetJustifyH("RIGHT")
+    if dataEntry.craftAvail.SetWordWrap then dataEntry.craftAvail:SetWordWrap(false) end
+    dataEntry.craftAvail:Hide()
+
+    local actionBar = CreateFrame("Frame", nil, dataEntry)
+    actionBar:SetPoint("TOPLEFT", dataEntry.skill, "BOTTOMLEFT", 0, -6)
+    actionBar:SetPoint("RIGHT", dataEntry, "RIGHT", -14, 0)
+    actionBar:SetHeight(22)
+    dataEntry.actionBar = actionBar
+
+    local cartMissingBtn = RecipeBrowserWindow.createRecipeFlatButton(actionBar, 102, 22, "gold", function()
+        if not selectedRecipe then return end
+        local items = collectRecipeMissingAH(selectedRecipe)
+        if #items > 0 and ns.SendMissingToAuctionCart then
+            ns.SendMissingToAuctionCart(items)
+        end
+    end)
+    cartMissingBtn:SetText(L.cartMissingBtn or "Add Missing")
+    cartMissingBtn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.cartMissingBtn or "Add Missing", unpack(Theme.accent))
+        GameTooltip:AddLine(L.cartMissingTip or "", 0.929, 0.957, 0.969, true)
+        GameTooltip:Show()
+    end)
+    cartMissingBtn:HookScript("OnLeave", GameTooltip_Hide)
+    dataEntry.cartMissingBtn = cartMissingBtn
+
+    local ahSearchBtn = RecipeBrowserWindow.createRecipeFlatButton(actionBar, 96, 22, "blue", function()
+        if not selectedRecipe then return end
+        local items = collectRecipeMissingAH(selectedRecipe)
+        local q = (items[1] and items[1].name) or resolveRecipeName(selectedRecipe)
+        searchAuctionHouse(q)
+    end)
+    ahSearchBtn:SetText(L.ahSearchBtn or "AH Search")
+    ahSearchBtn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.ahSearchBtn or "AH Search", unpack(Theme.cyan))
+        GameTooltip:AddLine(L.ahSearchTip or "", 0.929, 0.957, 0.969, true)
+        GameTooltip:Show()
+    end)
+    ahSearchBtn:HookScript("OnLeave", GameTooltip_Hide)
+    dataEntry.ahSearchBtn = ahSearchBtn
+
+    local gfBtn = RecipeBrowserWindow.createRecipeFlatButton(actionBar, 88, 22, "blue", function()
+        local api = rawget(_G, "BayzUI_GroupFinderAPI")
+        if type(api) == "table" and type(api.OpenForDungeon) == "function" then
+            pcall(api.OpenForDungeon, dataEntry.dungeonKey, dataEntry.dungeonName)
+        else
+            print("|cffeba86aBayzUI - Professions|r: " .. (L.groupFinderMissing or "BayzUI - Group Finder is not loaded."))
+        end
+    end)
+    gfBtn:SetText(L.groupFinderBtn or "Find Party")
+    gfBtn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(L.groupFinderBtn or "Find Party", unpack(Theme.cyan))
+        GameTooltip:AddLine(L.groupFinderTip or "", 0.929, 0.957, 0.969, true)
+        if dataEntry.dungeonName then GameTooltip:AddLine(dataEntry.dungeonName, 1, 0.82, 0) end
+        GameTooltip:Show()
+    end)
+    gfBtn:HookScript("OnLeave", GameTooltip_Hide)
+    gfBtn:Hide()
+    dataEntry.gfBtn = gfBtn
+
+    favorBtn:SetParent(actionBar)
+
     dataEntry.where = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    dataEntry.where:SetPoint("TOPLEFT", dataEntry.skill, "BOTTOMLEFT", 0, -8)
+    dataEntry.where:SetPoint("TOPLEFT", actionBar, "BOTTOMLEFT", 0, -8)
     dataEntry.where:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
     dataEntry.where:SetJustifyH("LEFT")
     dataEntry.where:SetSpacing(2)
 
-    dataEntry.desc:SetPoint("TOPLEFT", dataEntry.where, "BOTTOMLEFT", 0, -10)
+    dataEntry.metaBadge = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    dataEntry.metaBadge:SetPoint("TOPLEFT", dataEntry.where, "BOTTOMLEFT", 0, -4)
+    dataEntry.metaBadge:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
+    dataEntry.metaBadge:SetJustifyH("LEFT")
+    dataEntry.metaBadge:SetSpacing(2)
+    dataEntry.metaBadge:Hide()
+
+    dataEntry.desc = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    dataEntry.desc:SetPoint("TOPLEFT", dataEntry.metaBadge, "BOTTOMLEFT", 0, -8)
     dataEntry.desc:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
     dataEntry.desc:SetJustifyH("LEFT")
     dataEntry.desc:SetJustifyV("TOP")
-    dataEntry.desc:SetHeight(170)
+    dataEntry.desc:SetHeight(120)
     dataEntry.desc:SetSpacing(2)
 
     local rlVal = dataEntry:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -2775,9 +4318,36 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
         b.text:SetPoint("LEFT", b.tex, "RIGHT", 6, 0)
         b.text:SetPoint("RIGHT", b, "RIGHT", 0, 0)
         b.text:SetJustifyH("LEFT")
+        b.cartBtn = RecipeBrowserWindow.createRecipeFlatButton(b, 20, 20, "gold", function()
+            if b.itemID and b.missing and b.missing > 0 then
+                local name = resolveItemName(b.itemID)
+                if ns.SendMissingToAuctionCart then
+                    local ok = ns.SendMissingToAuctionCart({ { itemID = b.itemID, name = name, count = b.missing, source = "BayzUI-Professions" } })
+                    if not ok then searchAuctionHouse(name) end
+                else
+                    searchAuctionHouse(name)
+                end
+            end
+        end)
+        b.cartBtn:SetPoint("RIGHT", b, "RIGHT", -2, 0)
+        b.cartBtn:SetText("+")
+        b.cartBtn:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L.cartMissingBtn or "Add Missing", unpack(Theme.accent))
+            if b.missing and b.missing > 0 then
+                GameTooltip:AddLine((L.reagentCartTip or "Click + to add missing (%d) to Auction Cart"):format(b.missing), 0.929, 0.957, 0.969, true)
+            end
+            GameTooltip:Show()
+        end)
+        b.cartBtn:HookScript("OnLeave", GameTooltip_Hide)
+        b.cartBtn:Hide()
         b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         b:SetScript("OnEnter", function(self)
             RecipeBrowserWindow.presentItemTooltip(self, self.itemID)
+            if self.missing and self.missing > 0 then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine((L.reagentCartTip or "Click + to add missing (%d) to Auction Cart"):format(self.missing), 0.922, 0.659, 0.416)
+            end
             if SlashCmdList and SlashCmdList.BAYZUIMAPFINDER and L.rightClickFindReagent then
                 GameTooltip:AddLine(" ")
                 GameTooltip:AddLine(L.rightClickFindReagent, 0.294, 0.784, 0.910)
@@ -2787,7 +4357,11 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
         b:SetScript("OnLeave", GameTooltip_Hide)
         b:SetScript("OnClick", function(self, button)
             if button == "RightButton" and self.itemID then
-                RecipeBrowserWindow.launchInMapFinder(resolveItemName(self.itemID))
+                if ns.ShowReagentSource then
+                    ns.ShowReagentSource(self.itemID, resolveItemName(self.itemID))
+                else
+                    RecipeBrowserWindow.launchInMapFinder(resolveItemName(self.itemID))
+                end
                 return
             end
             if IsModifiedClick("CHATLINK") then RecipeBrowserWindow.linkRecipe(nil, self.itemID) end
@@ -2795,11 +4369,17 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
         dataEntry.reagents[index] = b
     end
 
+    buildCraftQueueView(windowFrame)
+
     local function relayoutBrowserPanels()
         local w = windowFrame:GetWidth() or 860
         if w <= 0 then return end
-        local leftW = math.max(220, math.floor(w * 0.36))
+        local leftW = math.max(260, math.floor(w * 0.41))
         left:SetWidth(leftW)
+        if windowFrame.queueView and windowFrame.queueView.qLeft then
+            local qW = math.max(280, math.floor((w - 32) * 0.46))
+            windowFrame.queueView.qLeft:SetWidth(qW)
+        end
         local dwVal = (dataEntry:GetWidth() or (w - leftW - 32)) - 32
         if dwVal <= 0 then dwVal = w - leftW - 64 end
         local twoCols = dwVal >= 380
@@ -2808,16 +4388,22 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
             local columnIndex, rowi
             if twoCols then columnIndex, rowi = (index - 1) % 2, math.floor((index - 1) / 2) else columnIndex, rowi = 0, index - 1 end
             b:ClearAllPoints()
-            b:SetSize(bwVal, twoCols and 36 or 30)
-            b:SetPoint("TOPLEFT", rlVal, "BOTTOMLEFT", columnIndex * (bwVal + 10), -6 - rowi * (twoCols and 40 or 32))
+            b:SetSize(bwVal, twoCols and 34 or 28)
+            b:SetPoint("TOPLEFT", rlVal, "BOTTOMLEFT", columnIndex * (bwVal + 10), -6 - rowi * (twoCols and 36 or 30))
         end
-        dataEntry.descBase = twoCols and 170 or 120
+        dataEntry.descBase = twoCols and 120 or 72
         local lhVal = left:GetHeight() or 0
         if lhVal > ROW_H * 6 then
             panelFrameEntry.visibleRows = math.max(5, math.min(NUM_ROWS, math.floor((lhVal - 12) / ROW_H)))
-            if windowFrame:IsShown() then RecipeBrowserWindow.renderVisibleRecipeRows() end
+            if windowFrame:IsShown() and activeView == "recipes" then RecipeBrowserWindow.renderVisibleRecipeRows() end
         end
-        if windowFrame:IsShown() and selectedRecipe then refreshDetail() end
+        if windowFrame:IsShown() then
+            if activeView == "queue" then
+                RecipeBrowserWindow.refreshQueueView()
+            elseif selectedRecipe then
+                refreshDetail()
+            end
+        end
     end
     windowFrame:HookScript("OnSizeChanged", relayoutBrowserPanels)
     dataEntry:HookScript("OnSizeChanged", relayoutBrowserPanels)
@@ -2837,9 +4423,28 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
         self.pendingRefresh = true
         C_Timer.After(0.2, function()
             self.pendingRefresh = nil
-            if self:IsShown() then RecipeBrowserWindow.refreshActiveView() end
+            if self:IsShown() then
+                if activeView == "queue" then
+                    RecipeBrowserWindow.refreshQueueView()
+                else
+                    RecipeBrowserWindow.refreshActiveView()
+                end
+            end
         end)
     end)
+
+    if ns.CraftQueue and ns.CraftQueue.OnChanged then
+        ns.CraftQueue.OnChanged(function()
+            RecipeBrowserWindow.updateQueueTabBadge()
+            if windowFrame:IsShown() then
+                if activeView == "queue" then
+                    RecipeBrowserWindow.refreshQueueView()
+                elseif selectedRecipe then
+                    refreshDetail()
+                end
+            end
+        end)
+    end
 
     if ns.Favor and ns.Favor.OnChanged then
         ns.Favor.OnChanged(function()
@@ -2847,7 +4452,7 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
                 windowFrame.pendingFavor = true
                 C_Timer.After(0.3, function()
                     windowFrame.pendingFavor = nil
-                    if windowFrame:IsShown() and selectedRecipe then refreshDetail() end
+                    if windowFrame:IsShown() and activeView == "recipes" and selectedRecipe then refreshDetail() end
                 end)
             end
         end)
@@ -2859,7 +4464,13 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
                 windowFrame.pendingProfit = true
                 C_Timer.After(0.3, function()
                     windowFrame.pendingProfit = nil
-                    if windowFrame:IsShown() then RecipeBrowserWindow.refreshActiveView() end
+                    if windowFrame:IsShown() then
+                        if activeView == "queue" then
+                            RecipeBrowserWindow.refreshQueueView()
+                        else
+                            RecipeBrowserWindow.refreshActiveView()
+                        end
+                    end
                 end)
             end
         end)
@@ -2884,6 +4495,8 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
             end,
         })
     end
+    if ns.GamePad and ns.GamePad.RegisterWindow then pcall(ns.GamePad.RegisterWindow, windowFrame) end
+    RecipeBrowserWindow.updateQueueTabBadge()
     table.insert(UISpecialFrames, "BayzUIProfessionsFrame")
 end
 
@@ -2917,6 +4530,7 @@ function RecipeBrowserWindow.dockBrowserToTradeSkillFrame()
 end
 
 function ns.OpenProfession(skillLine, isLearned, skill)
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
     if not panelFrameEntry then RecipeBrowserWindow.buildProfessionBrowserWindow() end
     if not ns.Data[skillLine] then return end
     ns.CurrencyPanel.Hide()
@@ -2943,8 +4557,9 @@ function ns.OpenProfession(skillLine, isLearned, skill)
     panelFrameEntry:Show()
     if panelFrameEntry.Relayout then panelFrameEntry.Relayout() end
     if ns.switcher then ns.switcher:SetShown(not panelFrameEntry.attached) end
-    RecipeBrowserWindow.renderVisibleRecipeRows()
-    refreshDetail()
+    RecipeBrowserWindow.updateSwitcherSelection()
+    RecipeBrowserWindow.updateQueueTabBadge()
+    RecipeBrowserWindow.setActiveView("recipes")
     ns.UpdateTabChecks()
 end
 
@@ -3226,6 +4841,7 @@ function RecipeBrowserWindow.hideProfessionSideTabs()
 end
 
 function RecipeBrowserWindow.positionProfessionSideTabs()
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
     if RecipeBrowserWindow.isLinkedTradeSkill() then
         RecipeBrowserWindow.hideProfessionSideTabs()
         return
@@ -3310,6 +4926,7 @@ end
 
 do
     local hookedBase
+    local hookedSlots = setmetatable({}, { __mode = "k" })
 
     local function read(fn, ...)
         if type(fn) ~= "function" then return nil end
@@ -3323,10 +4940,10 @@ do
 
     local function guardEnchantSlot(slot)
         local mixin = ProfessionsEnchantSlotMixin
-        if not slot or not mixin or type(mixin.UpdateAllocationText) ~= "function"
-            or slot.UpdateAllocationText ~= mixin.UpdateAllocationText then return end
+        if not slot or hookedSlots[slot] or not mixin or type(mixin.UpdateAllocationText) ~= "function"
+            or type(slot.UpdateAllocationText) ~= "function" then return end
+        hookedSlots[slot] = true
 
-        local original = slot.UpdateAllocationText
         local pending
 
         local function stopWaiting()
@@ -3349,52 +4966,54 @@ do
             return name
         end
 
-        function slot:UpdateAllocationText(...)
-            if RecipeBrowserWindow.isLinkedTradeSkill() then
-                stopWaiting()
-                return original(self, ...)
-            end
-            local item = self.allocationItem
-            if not item or usableName(read(item.GetItemName, item)) then
-                stopWaiting()
-                return original(self, ...)
-            end
+        if hooksecurefunc then
+            pcall(hooksecurefunc, slot, "UpdateAllocationText", function(self)
+                if RecipeBrowserWindow.isLinkedTradeSkill() then
+                    stopWaiting()
+                    return
+                end
+                local item = self.allocationItem
+                if not item or usableName(read(item.GetItemName, item)) then
+                    stopWaiting()
+                    return
+                end
 
-            local id = read(item.GetItemID, item)
-            if type(id) ~= "number" or id <= 0 then
+                local id = read(item.GetItemID, item)
+                if type(id) ~= "number" or id <= 0 then
+                    stopWaiting()
+                    self:SetNameText(UNKNOWN or L.loadingInfo)
+                    return
+                end
+                if draw(id, L.loadingInfo) then
+                    stopWaiting()
+                    return
+                end
+                if pending and pending.item == item and pending.id == id then return end
                 stopWaiting()
-                self:SetNameText(UNKNOWN or L.loadingInfo)
-                return
-            end
-            if draw(id, L.loadingInfo) then
-                stopWaiting()
-                return
-            end
-            if pending and pending.item == item and pending.id == id then return end
-            stopWaiting()
 
-            local request = { item = item, id = id }
-            pending = request
-            local function finish(loaded)
-                if pending ~= request then return end
-                if loaded then request.cancel = nil end
-                stopWaiting()
-                if slot.allocationItem == item and read(item.GetItemID, item) == id then
-                    if usableName(read(item.GetItemName, item)) then
-                        original(slot)
-                    else
-                        draw(id, "#" .. id)
+                local request = { item = item, id = id }
+                pending = request
+                local function finish(loaded)
+                    if pending ~= request then return end
+                    if loaded then request.cancel = nil end
+                    stopWaiting()
+                    if slot.allocationItem == item and read(item.GetItemID, item) == id then
+                        if usableName(read(item.GetItemName, item)) then
+                            draw(id, "#" .. id)
+                        else
+                            draw(id, "#" .. id)
+                        end
                     end
                 end
-            end
-            local target = read(Item and Item.CreateFromItemID, Item, id)
-            if target then
-                request.cancel = read(target.ContinueWithCancelOnItemLoad, target, function() finish(true) end)
-            end
-            if pending == request then
-                if not request.cancel then RecipeBrowserWindow.requestItem(id) end
-                request.timer = C_Timer.NewTimer(5, function() finish(false) end)
-            end
+                local target = read(Item and Item.CreateFromItemID, Item, id)
+                if target then
+                    request.cancel = read(target.ContinueWithCancelOnItemLoad, target, function() finish(true) end)
+                end
+                if pending == request then
+                    if not request.cancel then RecipeBrowserWindow.requestItem(id) end
+                    request.timer = C_Timer.NewTimer(5, function() finish(false) end)
+                end
+            end)
         end
     end
 
@@ -3466,7 +5085,6 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
             RecipeBrowserWindow.watchEnchantSlot()
             bootstrapDB()
             if ns.RegisterBlizzardSettings then ns.RegisterBlizzardSettings() end
-            if ns.RecipeCatalogIndex.loadSharedData then ns.RecipeCatalogIndex.loadSharedData() end
         elseif arg1 == "Blizzard_ProfessionsTemplates" then
             RecipeBrowserWindow.watchEnchantSlot()
         elseif arg1 == "Blizzard_Professions" or arg1 == "Blizzard_TradeSkillUI" or arg1 == "Blizzard_CraftUI" then
@@ -3482,7 +5100,16 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
             RecipeBrowserWindow.hideProfessionSideTabs()
             if ns.LevelingPanel and ns.LevelingPanel.OnHostHidden then ns.LevelingPanel.OnHostHidden() end
         else
-            C_Timer.After(0.1, RecipeBrowserWindow.positionProfessionSideTabs)
+            C_Timer.After(0.1, function()
+                RecipeBrowserWindow.positionProfessionSideTabs()
+                if ns.SyncLiveProfessionReagents then
+                    local lineID = RecipeBrowserWindow.resolveCurrentTradeSkillLine()
+                    if lineID and ns.SyncLiveProfessionReagents(lineID) > 0 then
+                        wipe(searchBlobs)
+                        if panelFrameEntry and panelFrameEntry:IsShown() then RecipeBrowserWindow.refreshActiveView() end
+                    end
+                end
+            end)
             if ns.LevelingPanel and ns.LevelingPanel.OnHostShown then ns.LevelingPanel.OnHostShown() end
         end
     elseif event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then
@@ -3492,7 +5119,16 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
             RecipeBrowserWindow.hideProfessionSideTabs()
             if ns.LevelingPanel and ns.LevelingPanel.OnHostHidden then ns.LevelingPanel.OnHostHidden() end
         else
-            C_Timer.After(0.1, RecipeBrowserWindow.positionProfessionSideTabs)
+            C_Timer.After(0.1, function()
+                RecipeBrowserWindow.positionProfessionSideTabs()
+                if ns.SyncLiveProfessionReagents then
+                    local lineID = RecipeBrowserWindow.resolveCurrentTradeSkillLine()
+                    if lineID and ns.SyncLiveProfessionReagents(lineID) > 0 then
+                        wipe(searchBlobs)
+                        if panelFrameEntry and panelFrameEntry:IsShown() then RecipeBrowserWindow.refreshActiveView() end
+                    end
+                end
+            end)
 
             if ns.LevelingPanel and ns.LevelingPanel.OnHostShown then ns.LevelingPanel.OnHostShown() end
         end
@@ -3603,14 +5239,60 @@ function ns.RefreshTexts()
         if panelFrameEntry.search.Instructions then panelFrameEntry.search.Instructions:SetText(L.search) end
         for _, checkWidget in ipairs(panelFrameEntry.checks or {}) do checkWidget.label:SetText(L[checkWidget.labelKey]) end
         if panelFrameEntry.currencyTab then panelFrameEntry.currencyTab:SetText(L.currencyTab) end
-        panelFrameEntry.expandAll:SetText(L.expandAll)
-        panelFrameEntry.collapseAll:SetText(L.collapseAll)
+        if panelFrameEntry.recipesTab then panelFrameEntry.recipesTab:SetText(L.recipesTab) end
+        if panelFrameEntry.profitChip then panelFrameEntry.profitChip:SetText(L.profitSortChip) end
+        RecipeBrowserWindow.updateQueueTabBadge()
+        if panelFrameEntry.expandAll then panelFrameEntry.expandAll:SetText(L.expandAll) end
+        if panelFrameEntry.collapseAll then panelFrameEntry.collapseAll:SetText(L.collapseAll) end
+        if panelFrameEntry.levelingBtn then panelFrameEntry.levelingBtn:SetText(L.levelingBtn or "Leveling Panel") end
         if panelFrameEntry.reagentLabel then panelFrameEntry.reagentLabel:SetText(L.reagents) end
-        if panelFrameEntry.detail and panelFrameEntry.detail.mapBtn then panelFrameEntry.detail.mapBtn:SetText(L.findOnMap) end
+        if panelFrameEntry.detail then
+            if panelFrameEntry.detail.mapBtn then panelFrameEntry.detail.mapBtn:SetText(L.findOnMap) end
+            if panelFrameEntry.detail.cartMissingBtn then panelFrameEntry.detail.cartMissingBtn:SetText(L.cartMissingBtn or "Add Missing") end
+            if panelFrameEntry.detail.ahSearchBtn then panelFrameEntry.detail.ahSearchBtn:SetText(L.ahSearchBtn or "AH Search") end
+            if panelFrameEntry.detail.gfBtn then panelFrameEntry.detail.gfBtn:SetText(L.groupFinderBtn or "Find Party") end
+            if panelFrameEntry.detail.favorBtn then panelFrameEntry.detail.favorBtn:SetText(L.favorRoute) end
+        end
+        refreshKPIStrip()
+        if panelFrameEntry.queueView then
+            local qv = panelFrameEntry.queueView
+            qv.clearBtn:SetText(L.queueClear)
+            qv.sourceBtn:SetText(L.findReagentSource)
+            qv.cartBtn:SetText(L.addToAuctionCart)
+            qv.qEmpty:SetText(L.queueEmpty)
+            qv.qReagEmpty:SetText(L.queueReagentsEmpty)
+            for _, row in ipairs(qv.reagentRows or {}) do
+                if row.findBtn then row.findBtn:SetText(L.findReagentSourceShort) end
+            end
+        end
         panelFrameEntry.empty:SetText(L.noRecipes)
-        if panelFrameEntry:IsShown() and currentProf then ns.OpenProfession(currentProf, learnedMode, skillEntry) end
+        if panelFrameEntry:IsShown() then
+            if activeView == "queue" then
+                RecipeBrowserWindow.refreshQueueView()
+            elseif currentProf then
+                ns.OpenProfession(currentProf, learnedMode, skillEntry)
+            end
+        end
     end
     if ns.settingsFrame then ns.settingsFrame:UpdateTexts() end
+end
+
+function RecipeBrowserWindow.updateSwitcherSelection()
+    if not (switcher and switcher.buttons) then return end
+    for index, anchorTarget in ipairs(PROFESSIONS) do
+        local b = switcher.buttons[index]
+        if b then
+            local on = (anchorTarget.id == currentProf)
+            b._selected = on
+            if on then
+                b:SetBackdropColor(0.24, 0.18, 0.105, 1)
+                b:SetBackdropBorderColor(unpack(Theme.accent))
+            else
+                b:SetBackdropColor(unpack(Theme.bg))
+                b:SetBackdropBorderColor(unpack(Theme.border))
+            end
+        end
+    end
 end
 
 function ns.ShowStandaloneSwitcher()
@@ -3618,7 +5300,7 @@ function ns.ShowStandaloneSwitcher()
     if not switcher then
         switcher = CreateFrame("Frame", nil, panelFrameEntry)
         switcher:SetSize(1, 1)
-        switcher:SetPoint("TOPLEFT", panelFrameEntry, "TOPRIGHT", 2, -60)
+        switcher:SetPoint("TOPLEFT", panelFrameEntry, "TOPRIGHT", 4, -44)
         switcher.buttons = {}
         for index, anchorTarget in ipairs(PROFESSIONS) do
             local b = CreateFrame("Button", nil, switcher, "BackdropTemplate")
@@ -3640,7 +5322,7 @@ function ns.ShowStandaloneSwitcher()
                 GameTooltip:Show()
             end)
             b:SetScript("OnLeave", function(self)
-                self:SetBackdropBorderColor(unpack(Theme.border))
+                if not self._selected then self:SetBackdropBorderColor(unpack(Theme.border)) end
                 GameTooltip_Hide()
             end)
             switcher.buttons[index] = b
@@ -3673,6 +5355,7 @@ function ns.ShowStandaloneSwitcher()
         switcher.cfgBtn = cfgBtn
         ns.switcher = switcher
     end
+    RecipeBrowserWindow.updateSwitcherSelection()
     switcher:SetShown(not panelFrameEntry.attached)
 end
 
@@ -3688,3 +5371,125 @@ RecipeBrowserWindow.GetSelectedProfessionKey = ns.GetSelectedProfessionKey
 RecipeBrowserWindow.GetBrowserMainFrame = ns.GetBrowserMainFrame
 RecipeBrowserWindow.GetProfessionSideTabButtons = ns.GetProfessionSideTabButtons
 RecipeBrowserWindow.CreateStyledButton = ns.CreateStyledButton
+
+-- Public API: _G.BayzUI_ProfessionsAPI (lazy-indexed so login RAM stays untouched)
+local productRecipeMap, productMapData
+if ns.RecipeCatalogIndex and ns.RecipeCatalogIndex.onDataChanged then
+    ns.RecipeCatalogIndex.onDataChanged(function() productRecipeMap, productMapData = nil, nil end)
+end
+
+local function ensureProductRecipeMap()
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
+    local data = ns.Data
+    if type(data) ~= "table" or next(data) == nil then return nil end
+    if productRecipeMap and productMapData == data then return productRecipeMap end
+    local map = {}
+    local skills = {}
+    for skill in pairs(data) do skills[#skills + 1] = skill end
+    table.sort(skills)
+    for _, skill in ipairs(skills) do
+        local prof = data[skill]
+        for _, r in ipairs(type(prof) == "table" and prof.recipes or {}) do
+            local productID = tonumber(r[R_ITEM])
+            if productID and productID > 0 and not RecipeBrowserWindow.isUnreleased(r) then
+                local existing = map[productID]
+                local otherFac = hasOtherFaction(r)
+                if not existing then
+                    map[productID] = { profID = skill, recipe = r, otherFac = otherFac }
+                elseif existing.otherFac and not otherFac then
+                    map[productID] = { profID = skill, recipe = r, otherFac = false }
+                end
+            end
+        end
+    end
+    productRecipeMap, productMapData = map, data
+    return map
+end
+
+local function findCraftableByItem(itemID)
+    if issecretvalue and issecretvalue(itemID) then return nil end
+    local id = tonumber(itemID)
+    if not id or id <= 0 then return nil end
+    local map = ensureProductRecipeMap()
+    return map and map[id] or nil
+end
+
+local ProfessionsAPI = _G.BayzUI_ProfessionsAPI or {}
+ProfessionsAPI.version = 1
+
+function ProfessionsAPI.CanCraftItem(itemID)
+    local hit = findCraftableByItem(itemID)
+    if not hit or not hit.recipe then return nil end
+    local r = hit.recipe
+    local spellID = tonumber(r[R_SPELL])
+    return {
+        profID = hit.profID,
+        recipeID = spellID,
+        spellID = spellID,
+        name = resolveRecipeName(r),
+    }
+end
+
+function ProfessionsAPI.OpenRecipeForItem(itemID, addToQueue)
+    local hit = findCraftableByItem(itemID)
+    if not hit or not hit.recipe then return false end
+    if not ns.DB then bootstrapDB() end
+    local r = hit.recipe
+    local profID = hit.profID
+    ns.OpenProfession(profID)
+    if panelFrameEntry and not panelFrameEntry.attached then ns.ShowStandaloneSwitcher() end
+
+    if panelFrameEntry and panelFrameEntry.search and (panelFrameEntry.search:GetText() or "") ~= "" then
+        panelFrameEntry.search:SetText("")
+    end
+    local collapsed = ns.DB and ns.DB.collapsed and ns.DB.collapsed[profID]
+    if type(collapsed) == "table" and r[R_CAT] ~= nil then
+        collapsed[r[R_CAT]] = nil
+    end
+
+    selectedRecipe = r
+    RecipeBrowserWindow.rebuildFilteredRecipeEntries()
+    for idx, entry in ipairs(listEntries) do
+        if entry.recipe == r then
+            local vis = (panelFrameEntry and panelFrameEntry.visibleRows) or 24
+            scrollOffset = math.max(0, idx - math.floor(vis / 2))
+            break
+        end
+    end
+
+    if addToQueue == true and ns.CraftQueue and ns.CraftQueue.Add then
+        ns.CraftQueue.Add(r[R_SPELL], 1, profID)
+    end
+
+    RecipeBrowserWindow.updateQueueTabBadge()
+    RecipeBrowserWindow.setActiveView("recipes")
+    return true, ProfessionsAPI.CanCraftItem(itemID)
+end
+
+function ProfessionsAPI.OpenCraftQueue()
+    if not ns.DB then bootstrapDB() end
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
+    if not panelFrameEntry then RecipeBrowserWindow.buildProfessionBrowserWindow() end
+    if not currentProf then
+        local firstProf = PROFESSIONS[1] and PROFESSIONS[1].id or 171
+        ns.OpenProfession(firstProf)
+    else
+        RecipeBrowserWindow.dockBrowserToTradeSkillFrame()
+        panelFrameEntry:Show()
+    end
+    if not panelFrameEntry.attached then ns.ShowStandaloneSwitcher() end
+    RecipeBrowserWindow.setActiveView("queue")
+    return true
+end
+
+function ProfessionsAPI.AddToCraftQueue(spellID, count, profID)
+    if not ns.CraftQueue then return 0 end
+    return ns.CraftQueue.Add(spellID, count or 1, profID)
+end
+
+function ProfessionsAPI.GetCraftQueue()
+    if not ns.CraftQueue then return {} end
+    return ns.CraftQueue.List()
+end
+
+_G.BayzUI_ProfessionsAPI = ProfessionsAPI

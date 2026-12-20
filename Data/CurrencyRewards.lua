@@ -95,6 +95,27 @@ ns.CurrencyRewards = {
             {171, 271621}, {164, 271622}, {333, 271624}, {202, 271625}, {165, 271626}, {197, 271627},
         },
     },
+    hyjal = {
+        item = 274030,
+        faction = 2765,
+        professions = { 164, 165, 197 },
+        vendor = {
+            name = "Aisarra Nightmeadow",
+            ko = "아이사라 나이트메도우",
+            zone = "Mount Hyjal",
+            zoneKo = "하이잘 산",
+            x = 71,
+            y = 51.2,
+        },
+        highlights = {
+            { id = 274424, spell = 1294054, profession = 333, skill = 295, note = "currencyHyjalNoteLotusClaw" },
+            { id = 274277, spell = 1293559, profession = 171, skill = 300, note = "currencyHyjalNoteFlaskAccuracy" },
+            { id = 274278, spell = 1293560, profession = 171, skill = 300, note = "currencyHyjalNoteFlaskAggression" },
+            { id = 274279, spell = 1293561, profession = 171, skill = 300, note = "currencyHyjalNoteFlaskPrecision" },
+            { id = 274280, spell = 1293562, profession = 171, skill = 300, note = "currencyHyjalNoteFlaskSwiftness" },
+            { id = 264233, spell = 1266936, profession = 202, skill = 300, note = "currencyHyjalNoteTransporter" },
+        },
+    },
 }
 
 ns.CurrencyRewards.favor.recipeItems = {

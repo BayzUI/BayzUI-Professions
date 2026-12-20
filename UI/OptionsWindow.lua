@@ -73,6 +73,45 @@ local function openStandaloneRecipes()
     ns.ShowStandaloneSwitcher()
 end
 
+local function liveStatusText()
+    local count, ageStr = 0, nil
+    local tdb = rawget(_G, "BayzUI_TooltipDB")
+    if type(tdb) == "table" and type(tdb.auctionPrices) == "table" then
+        for _ in pairs(tdb.auctionPrices) do count = count + 1 end
+    end
+    local own = ns.DB and type(ns.DB.ahPrices) == "table" and ns.DB.ahPrices or nil
+    if count == 0 and own then
+        for _, m in pairs(own) do
+            if type(m) == "table" and type(m.p) == "table" then
+                for _ in pairs(m.p) do count = count + 1 end
+            end
+        end
+    end
+    local P = ns.Leveling and ns.Leveling.Prices
+    local at = P and P.Status and P.Status() or nil
+    if at and type(time) == "function" then
+        local d = math.max(0, time() - at)
+        if d < 60 then ageStr = tr("방금", "now")
+        elseif d < 3600 then ageStr = math.floor(d / 60) .. tr("분 전", "m ago")
+        elseif d < 86400 then ageStr = math.floor(d / 3600) .. tr("시간 전", "h ago")
+        else ageStr = math.floor(d / 86400) .. tr("일 전", "d ago") end
+    end
+    local priceLine = (count > 0 or ageStr)
+        and (L.optPricesSummary or "AH cache: %d items · %s"):format(count, ageStr or "-")
+        or (L.optNoPrices or "AH cache: empty")
+    local hyjal = 0
+    if C_Item and C_Item.GetItemCount then
+        local ok, n = pcall(C_Item.GetItemCount, 274030, true)
+        if ok and type(n) == "number" and not (issecretvalue and issecretvalue(n)) then hyjal = n end
+    elseif GetItemCount then
+        local ok, n = pcall(GetItemCount, 274030, true)
+        if ok and type(n) == "number" and not (issecretvalue and issecretvalue(n)) then hyjal = n end
+    end
+    local favor = ns.Favor and ns.Favor.Have and ns.Favor.Have()
+    local balLine = (L.optBalances or "Hyjal Ess.: %d  ·  Favor: %s"):format(hyjal, favor ~= nil and tostring(favor) or "-")
+    return { priceLine .. "\n" .. balLine, priceLine .. "\n" .. balLine }
+end
+
 local function ensureWindow()
     if settingsWin then return settingsWin end
     local lib = rawget(_G, "BayzUISettings")
@@ -182,6 +221,8 @@ local function ensureWindow()
                         column = 2,
                         text = { "툴팁·도구·지원", "Tooltips, Tools & Support" },
                         rows = {
+                            { kind = "note", key = "liveStatus", lines = 2,
+                                text = liveStatusText },
                             { kind = "toggle", key = "reagentTooltip",
                                 text = function() return L.reagentTooltip end,
                                 tip = function() return L.reagentTooltipDesc end,
@@ -198,6 +239,13 @@ local function ensureWindow()
                             { kind = "action", key = "openLeveling",
                                 text = { "숙련도 올리기 안내 (/bzpr 올리기)", "Open Leveling Guide (/bzpr level)" },
                                 run = function() if ns.ToggleLeveling then ns.ToggleLeveling() end end },
+                            { kind = "action", key = "openCurrency", tone = "steel",
+                                text = function() return L.optOpenCurrency or "Open Currency Rewards" end,
+                                run = function()
+                                    if ns.CurrencyPanel and ns.CurrencyPanel.Show then
+                                        ns.CurrencyPanel.Show("favor")
+                                    end
+                                end },
                             { kind = "action", key = "resetPos", tone = "steel",
                                 text = function() return L.resetSettings or RESET or "Reset" end,
                                 run = function(w)

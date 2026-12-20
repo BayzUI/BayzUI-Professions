@@ -314,6 +314,103 @@ local TEXT = {
         "右键：在地图上查找",
         "右鍵：在地圖上查找",
     },
+    addToCart = {
+        "경매장 장바구니에 담기",
+        "Add to Auction Cart",
+        "In Auktionskorb",
+        "Panier HV",
+        "Al carrito HV",
+        "В корзину аукциона",
+        "加入拍卖购物车",
+        "加入拍賣購物車",
+    },
+    addToCartTip = {
+        "부족한 경매장 재료를 BayzUI - Bags 경매장 장바구니에 한 번에 담습니다.",
+        "Send all missing auction house reagents to the BayzUI - Bags auction cart.",
+        "Legt fehlende Auktionsmaterialien in den Auktionskorb von BayzUI - Bags.",
+        "Ajoute les composants manquants au panier HV de BayzUI - Bags.",
+        "Añade los componentes faltantes al carrito de subastas de BayzUI - Bags.",
+        "Добавляет недостающие реагенты в корзину аукциона BayzUI - Bags.",
+        "将缺少的拍卖行材料一键添加到 BayzUI - Bags 拍卖购物车。",
+        "將缺少的拍賣場材料一鍵加入 BayzUI - Bags 拍賣購物車。",
+    },
+    findSource = {
+        "재료 구하기 위치 보기",
+        "Find Reagent Source",
+        "Material-Fundort",
+        "Source du composant",
+        "Ubicación de material",
+        "Где добыть реагент",
+        "查看材料来源位置",
+        "查看材料來源位置",
+    },
+    findSourceShort = { "위치", "Find", "Ort", "Lieu", "Ver", "Где", "位置", "位置" },
+    ahSearchShort = { "경매", "AH", "AH", "HV", "Sub.", "Аук.", "拍卖", "拍賣" },
+    ahSearchRowTip = {
+        "클릭: 열려 있는 경매장에서 이 재료 검색",
+        "Click: search this reagent in the open Auction House",
+        "Klick: dieses Material im offenen Auktionshaus suchen",
+        "Clic : rechercher ce composant à l'HV ouvert",
+        "Clic: buscar este material en la subasta abierta",
+        "Щелчок: искать этот реагент на открытом аукционе",
+        "点击：在已打开的拍卖行搜索此材料",
+        "點擊：在已開啟的拍賣場搜尋此材料",
+    },
+    chipCrafts = { "제작 %d", "Crafts %d", "Herst. %d", "Fab. %d", "Fab. %d", "Созд. %d", "制作 %d", "製作 %d" },
+    chipAH = { "경매 %s", "AH %s", "AH %s", "HV %s", "Sub. %s", "Аук. %s", "拍卖 %s", "拍賣 %s" },
+    chipVendor = { "상점 %s", "Vend %s", "Händl. %s", "March. %s", "Vend. %s", "Торг. %s", "商人 %s", "商人 %s" },
+    chipSaved = { "절약 %s", "Save %s", "Spar %s", "Écon. %s", "Ahorro %s", "Экон. %s", "省 %s", "省 %s" },
+    chipNoPrice = { "시세 없음", "No AH data", "Keine Preise", "Sans prix HV", "Sin precios", "Нет цен", "无价格", "無價格" },
+    findSourceTip = {
+        "선택한(또는 첫 번째) 부족한 재료의 채집·드롭·낚시 위치를 표시합니다.",
+        "Show where to gather or fish the selected (or first) missing reagent.",
+        "Zeigt Sammel-, Beute- oder Angelorte für das gewählte (oder erste) fehlende Material.",
+        "Affiche où récolter ou pêcher le composant manquant sélectionné (ou le premier).",
+        "Muestra dónde recolectar o pescar el componente faltante seleccionado (o el primero).",
+        "Показывает, где собрать или выловить выбранный (или первый) недостающий реагент.",
+        "显示所选（或第一个）缺少材料的采集、掉落或钓鱼位置。",
+        "顯示所選（或第一個）缺少材料的採集、掉落或釣魚位置。",
+    },
+    findFishTip = {
+        "클릭: BayzUI - Fishing에서 낚시 위치 보기",
+        "Click: Show fishing spot in BayzUI - Fishing",
+        "Klick: Angelplatz in BayzUI - Fishing zeigen",
+        "Clic : voir le lieu de pêche dans BayzUI - Fishing",
+        "Clic: ver zona de pesca en BayzUI - Fishing",
+        "Щелчок: показать место рыбалки в BayzUI - Fishing",
+        "点击：在 BayzUI - Fishing 中查看钓鱼位置",
+        "點擊：在 BayzUI - Fishing 中查看釣魚位置",
+    },
+    findMapTip = {
+        "클릭: BayzUI - MapFinder에서 획득 위치 보기",
+        "Click: Show item source in BayzUI - MapFinder",
+        "Klick: Fundort in BayzUI - MapFinder zeigen",
+        "Clic : voir la source dans BayzUI - MapFinder",
+        "Clic: ver ubicación en BayzUI - MapFinder",
+        "Щелчок: показать источник в BayzUI - MapFinder",
+        "点击：在 BayzUI - MapFinder 中查看获取位置",
+        "點擊：在 BayzUI - MapFinder 中查看取得位置",
+    },
+    tipHaveAlt = {
+        "보유 상세: 내 캐릭터 %d + 부캐 %d",
+        "Stock detail: own %d + alts %d",
+        "Bestand: eigen %d + Twinks %d",
+        "Stock : perso %d + rerolls %d",
+        "Inventario: propio %d + alters %d",
+        "Запас: свой %d + альты %d",
+        "库存详情：当前角色 %d + 小号 %d",
+        "庫存詳情：目前角色 %d + 分身 %d",
+    },
+    noMissing = {
+        "위치를 찾을 부족한 재료가 없습니다.",
+        "No missing reagents to locate.",
+        "Keine fehlenden Materialien.",
+        "Aucun composant manquant.",
+        "No hay componentes faltantes.",
+        "Нет недостающих реагентов.",
+        "没有缺少的材料。",
+        "沒有缺少的材料。",
+    },
 }
 
 local function T(key, ...)
@@ -406,7 +503,7 @@ end
 local Panel = ns.LevelingPanel or {}
 ns.LevelingPanel = Panel
 local frame
-local state = { prof = nil, plan = nil, rank = nil, maxRank = nil, stepOffset = 0, shopOffset = 0, lines = {}, shopLines = {} }
+local state = { prof = nil, plan = nil, rank = nil, maxRank = nil, stepOffset = 0, shopOffset = 0, lines = {}, shopLines = {}, selectedShopItem = nil }
 local W, ROW_H, MAX_ROWS = 460, 18, 40
 local HEADER_H = 30
 
@@ -857,9 +954,68 @@ local function onShopClick(self, button)
         browser().linkRecipe(nil, item)
         return
     end
-    if button == "RightButton" and browser().launchInMapFinder then
-        browser().launchInMapFinder(itemName(item))
+    if button == "RightButton" then
+        if ns.ShowReagentSource then
+            ns.ShowReagentSource(item, itemName(item))
+        elseif browser().launchInMapFinder then
+            browser().launchInMapFinder(itemName(item))
+        end
+        return
     end
+    if self.line and self.line.buy and self.line.buy.buy > 0 then
+        state.selectedShopItem = item
+        if frame and frame:IsShown() then Panel.Draw() end
+    end
+end
+
+function Panel.CollectMissingAuctionItems()
+    local items = {}
+    local plan = state.plan
+    if not (plan and type(plan.buy) == "table") then return items end
+    for _, b in ipairs(plan.buy) do
+        local isAH = ns.IsAuctionReagent and ns.IsAuctionReagent(b.item, b.source) or (b.source ~= "vendor")
+        if b.buy and b.buy > 0 and isAH then
+            items[#items + 1] = {
+                itemID = b.item,
+                name = itemName(b.item),
+                count = b.buy,
+                source = "BayzUI-Professions",
+            }
+        end
+    end
+    return items
+end
+
+function Panel.SendMissingToCart()
+    local items = Panel.CollectMissingAuctionItems()
+    if ns.SendMissingToAuctionCart then
+        return ns.SendMissingToAuctionCart(items)
+    end
+    return false, "unavailable"
+end
+
+function Panel.ShowSelectedReagentSource(explicitItemID)
+    local id = tonumber(explicitItemID)
+    if not id and state.plan and type(state.plan.buy) == "table" then
+        for _, b in ipairs(state.plan.buy) do
+            if b.buy > 0 and b.item == state.selectedShopItem then id = b.item break end
+        end
+        if not id then
+            for _, b in ipairs(state.plan.buy) do
+                if b.buy > 0 then id = b.item break end
+            end
+        end
+    end
+    if not id then
+        print(PREFIX .. T("noMissing"))
+        return false, "empty"
+    end
+    if ns.ShowReagentSource then
+        return ns.ShowReagentSource(id, itemName(id))
+    elseif browser().launchInMapFinder then
+        return browser().launchInMapFinder(itemName(id)), "mapfinder_slash"
+    end
+    return false, "unavailable"
 end
 
 local function stepsText(steps)
@@ -892,15 +1048,31 @@ local function onShopEnter(self)
     local row = line.buy or line.make
     if line.buy then
         GameTooltip:AddLine(T("tipNeed", row.need, row.have, row.buy), 0.93, 0.96, 0.97)
+        if Leveling.OwnedStock then
+            local _, ownCnt, altCnt = Leveling.OwnedStock(item)
+            if altCnt and altCnt > 0 then
+                GameTooltip:AddLine(T("tipHaveAlt", ownCnt, altCnt), 0.29, 0.78, 0.91)
+            end
+        end
     else
         GameTooltip:AddLine(T("needHave", row.need, row.have) .. " · " .. T("makeN", row.crafts), 0.93, 0.96, 0.97)
     end
-    local unit, src = Prices.Unit(item)
+    local unit, src, reporters = Prices.Unit(item)
     if unit then
-        GameTooltip:AddLine(T("tipItemPrice", money(unit), src == "vendor" and T("vendor") or T("auction")), 0.93, 0.96, 0.97)
+        local srcText = src == "vendor" and T("vendor")
+            or (src == "community" and (ns.IS_KO and ("커뮤니티 시세 (" .. (reporters or 1) .. "명)") or ("Community (" .. (reporters or 1) .. ")")))
+            or T("auction")
+        GameTooltip:AddLine(T("tipItemPrice", money(unit), srcText), 0.93, 0.96, 0.97)
     end
-    local ah, at = Prices.Auction(item)
-    if ah and at and at > 0 then GameTooltip:AddLine(T("tipAuctionAt", money(ah)) .. " · " .. age(at), 0.66, 0.73, 0.77) end
+    local ah, at, ahFrom, _, ahReporters = Prices.Auction(item)
+    if ah and at and at > 0 then
+        if ahFrom == "community" then
+            local cTag = ns.IS_KO and ("커뮤니티 시세 (" .. (ahReporters or 1) .. "명)") or ("Community (" .. (ahReporters or 1) .. ")")
+            GameTooltip:AddLine(cTag .. " · " .. money(ah) .. " · " .. age(at), 0.56, 0.84, 0.94)
+        else
+            GameTooltip:AddLine(T("tipAuctionAt", money(ah)) .. " · " .. age(at), 0.66, 0.73, 0.77)
+        end
+    end
     local sellers = (Prices.Vendor(item) or line.buy and line.buy.source == "vendor") and sellersOf(item)
     if sellers then
         GameTooltip:AddLine(T("tipSellers") .. ": " .. sellers, 0.67, 0.89, 0.42, true)
@@ -1063,6 +1235,52 @@ local function drawSteps()
     if box.scrollBar then box.scrollBar:Sync() end
 end
 
+local function ensureShopFindButton(row)
+    if row.findBtn then return row.findBtn end
+    local btn = flatButton(row, 38, 16, "blue", function()
+        local b = row.line and row.line.buy
+        if b and b.item then Panel.ShowSelectedReagentSource(b.item) end
+    end)
+    btn:SetPoint("RIGHT", row, "RIGHT", -2, 0)
+    btn:SetText(T("findSourceShort"))
+    btn:HookScript("OnEnter", function(self)
+        local b = row.line and row.line.buy
+        if not b then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(T("findSource"), unpack(Theme.cyan))
+        local isFish = ns.IsFishReagent and ns.IsFishReagent(b.item)
+        GameTooltip:AddLine(isFish and T("findFishTip") or T("findMapTip"), 0.93, 0.96, 0.97, true)
+        addTag(GameTooltip)
+    end)
+    btn:HookScript("OnLeave", GameTooltip_Hide)
+    btn:Hide()
+    row.findBtn = btn
+    return btn
+end
+
+local function ensureShopAhButton(row)
+    if row.ahBtn then return row.ahBtn end
+    local btn = flatButton(row, 34, 16, "gold", function()
+        local b = row.line and row.line.buy
+        if b and b.item and ns.SearchAuctionHouse then
+            ns.SearchAuctionHouse(itemName(b.item))
+        end
+    end)
+    btn:SetText(T("ahSearchShort"))
+    btn:HookScript("OnEnter", function(self)
+        local b = row.line and row.line.buy
+        if not b then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(itemName(b.item), unpack(Theme.accent))
+        GameTooltip:AddLine(T("ahSearchRowTip"), 0.93, 0.96, 0.97, true)
+        addTag(GameTooltip)
+    end)
+    btn:HookScript("OnLeave", GameTooltip_Hide)
+    btn:Hide()
+    row.ahBtn = btn
+    return btn
+end
+
 local function drawShop()
     local box = frame.shopBox
     local n = visibleRows(box)
@@ -1078,6 +1296,10 @@ local function drawShop()
         row.head:Hide()
         row.bar:Hide()
         row.icon:Hide()
+        if row.findBtn then row.findBtn:Hide() end
+        if row.ahBtn then row.ahBtn:Hide() end
+        row.right:ClearAllPoints()
+        row.right:SetPoint("RIGHT", row, "RIGHT", -4, 0)
         if not line then
             row:Hide()
         elseif line.header then
@@ -1102,12 +1324,25 @@ local function drawShop()
                 if b.buy <= 0 then
                     row.text:SetText(hex .. itemName(b.item) .. "|r  " .. MUTED .. T("needHave", b.need, b.have) .. "|r")
                     row.right:SetText("")
-                elseif b.unit then
-                    row.text:SetText(hex .. itemName(b.item) .. "|r  " .. MUTED .. T("countHave", b.buy, b.have) .. "|r")
-                    row.right:SetText(MUTED .. T("each", money(b.unit)) .. "|r  " .. money(b.cost))
                 else
-                    row.text:SetText(hex .. itemName(b.item) .. "|r  " .. MUTED .. T("countHave", b.buy, b.have) .. "|r")
-                    row.right:SetText("|cffff8040" .. T("noPrice") .. "|r")
+                    if state.selectedShopItem == b.item then row.cur:Show() end
+                    local findBtn = ensureShopFindButton(row)
+                    findBtn:SetText(T("findSourceShort"))
+                    findBtn:Show()
+                    local ahBtn = ensureShopAhButton(row)
+                    ahBtn:ClearAllPoints()
+                    ahBtn:SetPoint("RIGHT", findBtn, "LEFT", -3, 0)
+                    ahBtn:SetText(T("ahSearchShort"))
+                    ahBtn:Show()
+                    row.right:ClearAllPoints()
+                    row.right:SetPoint("RIGHT", ahBtn, "LEFT", -4, 0)
+                    if b.unit then
+                        row.text:SetText(hex .. itemName(b.item) .. "|r  " .. MUTED .. T("countHave", b.buy, b.have) .. "|r")
+                        row.right:SetText(MUTED .. T("each", money(b.unit)) .. "|r  " .. money(b.cost))
+                    else
+                        row.text:SetText(hex .. itemName(b.item) .. "|r  " .. MUTED .. T("countHave", b.buy, b.have) .. "|r")
+                        row.right:SetText("|cffff8040" .. T("noPrice") .. "|r")
+                    end
                 end
             end
         end
@@ -1157,25 +1392,72 @@ function Panel.Draw()
     frame.targetValue:SetText(tostring(state.target or "-"))
     frame.trainer:SetChecked(ns.DB.levelTrainer ~= false)
     local at, src = Prices.Status()
-    if at then
-        local who = (src == "tooltip" and " · BayzUI - Tooltip") or (src == "bags" and " · BayzUI - Bags") or ""
-        frame.priceText:SetText(T("priceAge", age(at)) .. "|cff808080" .. who .. "|r")
-    else
-        frame.priceText:SetText(MUTED .. T("priceNone") .. "|r")
+    if frame.priceChip then
+        if at then
+            local who = (src == "tooltip" and " · Tooltip") or (src == "bags" and " · Bags") or ""
+            frame.priceChip.label:SetText("|cff7ddc8a" .. age(at) .. "|r|cff9aa7b0" .. who .. "|r")
+            frame.priceChip._tip = T("priceAge", age(at)) .. who
+            frame.priceChip:SetBackdropBorderColor(0.337, 0.784, 0.588, 0.85)
+        else
+            frame.priceChip.label:SetText("|cffEA837E" .. T("chipNoPrice") .. "|r")
+            frame.priceChip._tip = T("priceNone")
+            frame.priceChip:SetBackdropBorderColor(0.878, 0.388, 0.361, 0.85)
+        end
+        ns.UIKit:FitFontString(frame.priceChip.label, frame.priceChip:GetWidth() - 8, 1)
     end
-    ns.UIKit:FitFontString(frame.priceText, W - 130, 1)
+    frame.priceText:SetText("")
     frame.scanButton:SetAlpha(Prices.AuctionOpen() and 1 or 0.5)
     local plan = state.plan
-    if plan and plan.totalCrafts > 0 then
-        local text = T("summary", plan.totalCrafts, money(plan.byAuction), money(plan.byVendor))
-        if plan.saved > 0 then text = text .. T("saved", money(plan.saved)) end
-        frame.summary:SetText(MUTED .. text .. "|r")
-    else
-        frame.summary:SetText("")
+    if frame.kpiChips then
+        if plan and plan.totalCrafts > 0 then
+            local vals = {
+                { T("chipCrafts", plan.totalCrafts), "steel" },
+                { T("chipAH", money(plan.byAuction)), "gold" },
+                { T("chipVendor", money(plan.byVendor)), "blue" },
+            }
+            if plan.saved > 0 then vals[#vals + 1] = { T("chipSaved", money(plan.saved)), "green" } end
+            local cx = 0
+            local n = #vals
+            local gap = 4
+            local cw = math.floor((W - 24 - gap * (n - 1)) / n)
+            for idx, chip in ipairs(frame.kpiChips) do
+                local v = vals[idx]
+                if v then
+                    chip:ClearAllPoints()
+                    chip:SetPoint("TOPLEFT", frame.summaryBar, "TOPLEFT", cx, 0)
+                    chip:SetSize(cw, 18)
+                    chip.label:SetText(v[1])
+                    ns.UIKit:FitFontString(chip.label, cw - 6, 1)
+                    if v[2] == "gold" then chip:SetBackdropBorderColor(0.922, 0.659, 0.416, 0.75)
+                    elseif v[2] == "blue" then chip:SetBackdropBorderColor(0.294, 0.784, 0.910, 0.75)
+                    elseif v[2] == "green" then chip:SetBackdropBorderColor(0.337, 0.784, 0.588, 0.80)
+                    else chip:SetBackdropBorderColor(unpack(Theme.border)) end
+                    chip:Show()
+                    cx = cx + cw + gap
+                else
+                    chip:Hide()
+                end
+            end
+        else
+            for _, chip in ipairs(frame.kpiChips) do chip:Hide() end
+        end
     end
-    ns.UIKit:FitFontString(frame.summary, W - 28, 1)
+    frame.summary:SetText("")
     drawSteps()
     drawShop()
+    if frame.cartButton then
+        local missingAH = Panel.CollectMissingAuctionItems()
+        frame.cartButton:SetText(T("addToCart"))
+        if frame.cartButton.SetDisabledVisual then frame.cartButton:SetDisabledVisual(#missingAH == 0) end
+    end
+    if frame.sourceButton then
+        local anyMissing = false
+        for _, b in ipairs(plan and plan.buy or {}) do
+            if b.buy > 0 then anyMissing = true break end
+        end
+        frame.sourceButton:SetText(T("findSource"))
+        if frame.sourceButton.SetDisabledVisual then frame.sourceButton:SetDisabledVisual(not anyMissing) end
+    end
     if plan and (#plan.buy > 0 or #plan.make > 0) then
         if #plan.unknown > 0 then
             frame.total:SetText(T("totalUnknown", money(plan.total), #plan.unknown))
@@ -1271,7 +1553,7 @@ function Panel.Layout()
     local bottom = 96
     local avail = max(220, h - TOP - bottom)
     local stepsH = floor(avail * 0.48) - 18
-    local shopH = avail - stepsH - 36
+    local shopH = avail - stepsH - 42
     frame.stepsLabel:ClearAllPoints()
     frame.stepsLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 14, -TOP)
     frame.stepsBox:ClearAllPoints()
@@ -1279,9 +1561,17 @@ function Panel.Layout()
     frame.stepsBox:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
     frame.stepsBox:SetHeight(stepsH)
     frame.shopLabel:ClearAllPoints()
-    frame.shopLabel:SetPoint("TOPLEFT", frame.stepsBox, "BOTTOMLEFT", 4, -6)
+    frame.shopLabel:SetPoint("TOPLEFT", frame.stepsBox, "BOTTOMLEFT", 4, -8)
+    if frame.cartButton then
+        frame.cartButton:ClearAllPoints()
+        frame.cartButton:SetPoint("TOPRIGHT", frame.stepsBox, "BOTTOMRIGHT", 0, -5)
+    end
+    if frame.sourceButton and frame.cartButton then
+        frame.sourceButton:ClearAllPoints()
+        frame.sourceButton:SetPoint("RIGHT", frame.cartButton, "LEFT", -4, 0)
+    end
     frame.shopBox:ClearAllPoints()
-    frame.shopBox:SetPoint("TOPLEFT", frame.stepsBox, "BOTTOMLEFT", 0, -22)
+    frame.shopBox:SetPoint("TOPLEFT", frame.stepsBox, "BOTTOMLEFT", 0, -28)
     frame.shopBox:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
     frame.shopBox:SetHeight(shopH)
 end
@@ -1396,9 +1686,10 @@ function Panel.Build()
     frame.title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     frame.title:SetPoint("LEFT", frame.icon, "RIGHT", 8, 0)
     frame.title:SetTextColor(unpack(Theme.accent))
-    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetSize(24, 24)
-    close:SetPoint("RIGHT", band, "RIGHT", -2, 0)
+    local close = browser().createCloseButton and browser().createCloseButton(frame, 22)
+        or CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+    close:SetSize(22, 22)
+    close:SetPoint("RIGHT", band, "RIGHT", -5, 0)
     close:SetScript("OnClick", function()
         ns.DB.levelOpen = false
         frame:Hide()
@@ -1414,9 +1705,20 @@ function Panel.Build()
     menu:SetBackdropBorderColor(unpack(Theme.border))
     if ns.Skin then ns.Skin.Card(menu) end
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
     menu:Hide()
     menu.buttons = {}
+    local profMenuDismiss = CreateFrame("Frame")
+    profMenuDismiss:SetScript("OnEvent", function()
+        if menu:IsShown()
+            and not (menu.IsMouseOver and menu:IsMouseOver())
+            and not (profButton.IsMouseOver and profButton:IsMouseOver()) then
+            menu:Hide()
+        end
+    end)
+    menu:HookScript("OnShow", function() pcall(profMenuDismiss.RegisterEvent, profMenuDismiss, "GLOBAL_MOUSE_DOWN") end)
+    menu:HookScript("OnHide", function() pcall(profMenuDismiss.UnregisterEvent, profMenuDismiss, "GLOBAL_MOUSE_DOWN") end)
     frame.profMenu = menu
     frame:HookScript("OnHide", function() menu:Hide() end)
 
@@ -1506,7 +1808,28 @@ function Panel.Build()
     local y2 = y1 - 26
     frame.priceText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.priceText:SetPoint("TOPLEFT", frame, "TOPLEFT", 14, y2 - 4)
-    frame.priceText:SetJustifyH("LEFT")
+    frame.priceText:Hide()
+    local function makeChip(parent, w, h)
+        local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+        c:SetSize(w, h)
+        ns.UIKit:ApplyBackdrop(c, 1, 1)
+        c:SetBackdropColor(0.071, 0.094, 0.122, 0.92)
+        c:SetBackdropBorderColor(unpack(Theme.border))
+        c.label = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        c.label:SetPoint("CENTER")
+        return c
+    end
+    local priceChip = makeChip(frame, W - 126, 20)
+    priceChip:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, y2)
+    priceChip:EnableMouse(true)
+    priceChip:SetScript("OnEnter", function(self)
+        if not self._tip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(self._tip, 0.93, 0.96, 0.97, 1, true)
+        addTag(GameTooltip)
+    end)
+    priceChip:SetScript("OnLeave", GameTooltip_Hide)
+    frame.priceChip = priceChip
     local scanButton = flatButton(frame, 96, 20, false, function()
         local how = Prices.Scan()
         print(PREFIX .. (how and T("scanStarted") or T("scanClosed")))
@@ -1523,9 +1846,19 @@ function Panel.Build()
     scanButton:HookScript("OnLeave", GameTooltip_Hide)
     frame.scanButton = scanButton
 
+    local summaryBar = CreateFrame("Frame", nil, frame)
+    summaryBar:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, y2 - 24)
+    summaryBar:SetSize(W - 24, 18)
+    frame.summaryBar = summaryBar
+    frame.kpiChips = {}
+    for i = 1, 4 do
+        local c = makeChip(summaryBar, 90, 18)
+        c:Hide()
+        frame.kpiChips[i] = c
+    end
     frame.summary = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.summary:SetPoint("TOPLEFT", frame, "TOPLEFT", 14, y2 - 26)
-    frame.summary:SetJustifyH("LEFT")
+    frame.summary:Hide()
 
     frame.stepsLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     frame.stepsLabel:SetText(T("steps"))
@@ -1543,6 +1876,28 @@ function Panel.Build()
     end
     frame.shopLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     frame.shopLabel:SetText(T("shopping"))
+    local cartButton = flatButton(frame, 152, 20, "gold", function() Panel.SendMissingToCart() end)
+    cartButton:SetText(T("addToCart"))
+    cartButton:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(T("addToCart"), unpack(Theme.accent))
+        GameTooltip:AddLine(T("addToCartTip"), 0.93, 0.96, 0.97, true)
+        addTag(GameTooltip)
+    end)
+    cartButton:HookScript("OnLeave", GameTooltip_Hide)
+    frame.cartButton = cartButton
+
+    local sourceButton = flatButton(frame, 140, 20, "blue", function() Panel.ShowSelectedReagentSource() end)
+    sourceButton:SetText(T("findSource"))
+    sourceButton:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(T("findSource"), unpack(Theme.cyan))
+        GameTooltip:AddLine(T("findSourceTip"), 0.93, 0.96, 0.97, true)
+        addTag(GameTooltip)
+    end)
+    sourceButton:HookScript("OnLeave", GameTooltip_Hide)
+    frame.sourceButton = sourceButton
+
     frame.shopBox = makeBox(frame)
     frame.shopBox:SetScript("OnMouseWheel", function(_, delta)
         state.shopOffset = state.shopOffset - delta * 3
@@ -1657,6 +2012,7 @@ local function pickProfession()
 end
 
 function ns.ToggleLeveling(skillLine)
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
     Panel.Build()
     if frame:IsShown() and not skillLine then
         ns.DB.levelOpen = false
@@ -1678,6 +2034,7 @@ function Panel.OnHostShown()
         if browser().isLinkedTradeSkill and browser().isLinkedTradeSkill() then return end
         local host = browser().resolveHostFrame and browser().resolveHostFrame()
         if not (host and host:IsShown()) then return end
+        if ns.EnsureRecipeData then ns.EnsureRecipeData() end
         Panel.Build()
         local line = browser().resolveCurrentTradeSkillLine and browser().resolveCurrentTradeSkillLine()
         if line and isCrafting(line) and Leveling.SkillOf(line) then state.prof = line end

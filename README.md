@@ -3,7 +3,7 @@
 ## CurseForge
 
 - **Project ID / 프로젝트 ID:** `1729781`
-- **Project page / 프로젝트 페이지:** [BayzUI-Professions](https://www.curseforge.com/wow/addons/allprofessionrecipes)
+- **Project page / 프로젝트 페이지:** [BayzUI-Professions](https://www.curseforge.com/wow/addons/bayzui-professions)
 
 **[한국어](#한국어) · [English](#english)**
 

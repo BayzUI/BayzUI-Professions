@@ -150,7 +150,7 @@ function RecipeStatus.currentRanks()
         if okCount and type(count) == "number" then
             for i = 1, count do
                 local ok, info = pcall(C_SkillInfo.GetSkillLineInfo, i)
-                if ok and type(info) == "table" and info.skillID and info.rank and ns.Data[info.skillID] then
+                if ok and type(info) == "table" and info.skillID and info.rank and ((ns.PROF_BY_ID and ns.PROF_BY_ID[info.skillID]) or ns.Data[info.skillID]) then
                     ranks[info.skillID] = ranks[info.skillID] or info.rank
                 end
             end
@@ -228,6 +228,7 @@ local function normalize(text)
 end
 
 function RecipeStatus.nameMap(skillLine)
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
     local map = nameMaps[skillLine]
     if map then return map end
     map = {}
@@ -249,6 +250,7 @@ function RecipeStatus.findRecipe(itemID, itemName)
     if type(itemName) ~= "string" or itemName == "" then return nil end
     local okInfo, _, _, _, _, _, classID, subClassID = pcall(C_Item.GetItemInfoInstant, itemID)
     if not okInfo or classID ~= RECIPE_CLASS then return nil end
+    if ns.EnsureRecipeData then ns.EnsureRecipeData() end
 
     local bare = itemName:match("^[^:]+:%s*(.+)$") or itemName:match("：%s*(.+)$") or itemName
     local candidates = {}

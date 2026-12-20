@@ -12,6 +12,23 @@ function Plan.BuyoutCost(listings, quantity)
     return stock >= quantity and cost or nil, stock
 end
 
+local function communityFallbackPrice(id)
+    local share = _G.BayzUI_Share
+    if type(share) ~= "table" or type(share.GetCommunityPrice) ~= "function" then return nil end
+    local ok, a, b = pcall(share.GetCommunityPrice, id)
+    if not ok or a == nil then return nil end
+    local price, reporters
+    if type(a) == "table" then
+        price = tonumber(a.price or a.unit or a.median or a.p or a[1])
+        reporters = tonumber(a.reporters or a.count or a.n or a.voters or a[2]) or 1
+    else
+        price = tonumber(a)
+        reporters = tonumber(b) or 1
+    end
+    if not price or price <= 0 then return nil end
+    return math.floor(price + 0.5), math.max(1, math.floor(reporters))
+end
+
 local function solveMarket(offers, inputs, solve, valuation, checkpoint)
     local bands, nodes, roots = {}, {}, {}
     local function supply(id)
@@ -23,10 +40,24 @@ local function solveMarket(offers, inputs, solve, valuation, checkpoint)
         for _, listing in ipairs(item.listings or {}) do
             list[#list + 1] = { id = id, kind = "auction", price = listing[1], quantity = listing[2] }
         end
-        if valuation and valuation.estimate and not item.listings then
-            local unit, stock = valuation.estimate(id)
-            if unit and (not stock or stock > 0) then
-                list[#list + 1] = { id = id, kind = "auction", price = unit, quantity = stock or huge, estimated = true }
+        if not item.listings or #item.listings == 0 then
+            local estUnit, estStock, estSrc, estReporters
+            if valuation and valuation.estimate then
+                estUnit, estStock, estSrc, estReporters = valuation.estimate(id)
+            end
+            if estUnit and (not estStock or estStock > 0) then
+                list[#list + 1] = {
+                    id = id, kind = "auction", price = estUnit, quantity = estStock or huge,
+                    estimated = true, community = (estSrc == "community") or nil, reporters = estReporters,
+                }
+            else
+                local cUnit, cReporters = communityFallbackPrice(id)
+                if cUnit then
+                    list[#list + 1] = {
+                        id = id, kind = "auction", price = cUnit, quantity = huge,
+                        estimated = true, community = true, reporters = cReporters,
+                    }
+                end
             end
         end
         if item.vendor then

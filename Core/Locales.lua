@@ -49,6 +49,9 @@ local L_EN = {
     book = "Learned from a recipe item (vendor/drop/quest)",
     newTag = "New in Forever",
     makes = "Creates: %d",
+    craftBagCount = "Craftable (%d)",
+    craftBankPlus = "Bank+ (%d)",
+    craftBankShort = "Bank+ %d",
     noRecipes = "No recipes match.",
     hoverHint = "Hover the icon for details.",
     tabTip = "%s (not learned)\nShow recipes",
@@ -78,8 +81,8 @@ local L_EN = {
     otherCat = "Other",
     quickActionLabel = "One-click item action (Disenchant / Lockpick / Scroll)",
     quickAlt = "Alt",
-    quickCtrl = "Alt + Ctrl",
-    quickShift = "Alt + Shift",
+    quickCtrl = "Ctrl",
+    quickShift = "Shift",
     quickOff = "Off",
     cannotDisenchant = "Cannot be disenchanted",
     requiresSpell = "Requires %s",
@@ -113,6 +116,9 @@ local L_KO = setmetatable({
     donate = "후원하기",
     donateText = "애드온이 도움이 되셨다면 커피 한 잔 후원 부탁드려요!\n아래 주소를 Ctrl+C로 복사해서 브라우저에 붙여넣으세요.",
     notLearned = "배우지 않음",
+    craftBagCount = "제작 가능 (%d)",
+    craftBankPlus = "은행 포함 제작 가능 (%d)",
+    craftBankShort = "은행+%d",
     missingTitle = "안 배운 제조법",
     hideLearned = "배운 것 숨기기",
     alreadyLearned = "이미 배움",
@@ -690,10 +696,10 @@ function LocaleRegistry.resolveCatName(koName, enName)
     return enName or koName
 end
 
-local DEFAULTS = { collapsed = {}, onlyNew = false, cap = false, hideUnknownSource = false, standalonePos = nil, tabPos = "left", hideLearned = true, lang = "auto", canLearnOnly = false, searchAll = false, reagentTooltip = true, craftCostTooltip = true, hideOtherFaction = true, quickModifier = "ALT", favorites = {}, onlyFavorites = false, onlyProfit = false, onlyCurrency = false, onlyRep = false }
+local DEFAULTS = { collapsed = {}, onlyNew = false, cap = false, hideUnknownSource = false, standalonePos = nil, tabPos = "left", hideLearned = true, lang = "auto", canLearnOnly = false, searchAll = false, reagentTooltip = true, craftCostTooltip = true, hideOtherFaction = true, quickModifier = "ALT", favorites = {}, onlyFavorites = false, onlyProfit = false, onlyCurrency = false, onlyRep = false, craftQueue = {} }
 ns.DB = nil
 ns.GetSavedDatabase = function() return ns.DB end
-ns.GetActiveLocaleTable = function() return L end
+ns.GetActiveLocaleTable = function() return ns.L end
 
 local LANG_ALIASES = {
     auto = "auto",
@@ -979,7 +985,7 @@ LOCALE_TABLES.en["favorRoute"] = "Get favor"
 LOCALE_TABLES.ko["favorRoute"] = "호의 얻는 법"
 
 LOCALE_TABLES.en["currencyTab"] = "Currency"
-LOCALE_TABLES.en["currencyTabTip"] = "Currency\nHow to earn Merchant’s Favor and Darkmoon Prize Tickets."
+LOCALE_TABLES.en["currencyTabTip"] = "Currency\nHow to earn Merchant’s Favor, Darkmoon Prize Tickets, Undermine Reals, and Hyjal Essence."
 LOCALE_TABLES.en["currencyDarkmoon"] = "Darkmoon Prize Tickets"
 LOCALE_TABLES.en["currencyOpenFavor"] = "Click to open the Currency tab."
 LOCALE_TABLES.en["currencyUnknown"] = "Unknown"
@@ -1025,7 +1031,7 @@ LOCALE_TABLES.en["currencyCanSeal"] = "Ready to seal"
 LOCALE_TABLES.en["currencyCanTurnIn"] = "Bundle complete"
 LOCALE_TABLES.en["currencyGainCost"] = "Reward / Estimated cost"
 LOCALE_TABLES.ko["currencyTab"] = "화폐"
-LOCALE_TABLES.ko["currencyTabTip"] = "화폐\n상인의 호의와 다크문 상품권을 모으는 방법을 봅니다."
+LOCALE_TABLES.ko["currencyTabTip"] = "화폐\n상인의 호의, 다크문 상품권, 언더마인화, 하이잘 정수를 모으는 방법을 봅니다."
 LOCALE_TABLES.ko["currencyDarkmoon"] = "다크문 상품권"
 LOCALE_TABLES.ko["currencyOpenFavor"] = "클릭하면 화폐 탭이 열립니다."
 LOCALE_TABLES.ko["currencyUnknown"] = "확인 안 됨"
@@ -1436,3 +1442,375 @@ LOCALE_TABLES.es["favorSortPer"] = "Más barato por favor primero (precio de caj
 LOCALE_TABLES.ru["favorSortPer"] = "Сначала дешёвые за ед. (цена ящика · расп.)"
 LOCALE_TABLES.zhCN["favorSortPer"] = "按每点青睐价格从低到高（单箱价格 · 青睐）"
 LOCALE_TABLES.zhTW["favorSortPer"] = "按每點青睞價格從低到高（單箱價格 · 青睞）"
+
+local queueAndProfitText = {
+    craftNetProfit = { "Net profit", "제작 순익", "Reingewinn", "Profit net", "Beneficio neto", "Чистая прибыль", "制作净利润", "製作淨利潤" },
+    profitSortChip = { "Profitable", "순이익순", "Gewinn", "Rentables", "Rentables", "Прибыльные", "按利润", "按利潤" },
+    profitSortTip = {
+        "Show only recipes that make a profit at cached auction prices, sorted by highest profit first.",
+        "경매장 시세 기준 순이익이 나는 제조법만 모아 순이익이 높은 순서로 정렬합니다.",
+    },
+    recipesTab = { "Recipes", "제조법", "Rezepte", "Recettes", "Recetas", "Рецепты", "配方", "配方" },
+    queueTab = { "Craft Queue", "제작 큐", "Warteschlange", "File", "Cola", "Очередь", "制作队列", "製作佇列" },
+    queueTabCount = { "Queue (%d)", "제작 큐 (%d)", "Warteschlange (%d)", "File (%d)", "Cola (%d)", "Очередь (%d)", "队列 (%d)", "佇列 (%d)" },
+    queueTabTip = {
+        "Craft Queue\nQueue multiple recipes to compute total reagents, subtract owned and alt stock, and send missing items to the auction cart.",
+        "제작 큐\n여러 제조법을 담아 총 필요 재료를 합산하고, 내 가방·은행과 부캐 보유량을 차감해 부족한 재료를 한눈에 관리합니다.",
+    },
+    queueAddLabel = { "Queue", "제작 큐" },
+    queueAddedCount = { "Queued: %d", "큐 %d개" },
+    queueRecipesTitle = { "Queued Recipes", "제작 대기 목록" },
+    queueReagentsTitle = { "Total Reagents", "필요 재료 합계" },
+    queueInclAlts = { "Incl. Alts", "부캐 재고 포함" },
+    queueOwnOnly = { "Bags & Bank", "내 가방·은행" },
+    queueEmpty = {
+        "Your Craft Queue is empty.\nUse +1 / +5 / +10 in the Recipes view to add recipes.",
+        "제작 큐가 비어 있습니다.\n제조법 화면에서 [+1] [+5] [+10] 버튼으로 제조법을 담아 보세요.",
+    },
+    queueReagentsEmpty = { "No reagents required.", "필요한 재료가 없습니다." },
+    queueClear = { "Clear", "비우기", "Leeren", "Vider", "Vaciar", "Очистить", "清空", "清空" },
+    queueClearTip = { "Remove all recipes from the Craft Queue.", "제작 큐에 담긴 모든 제조법을 비웁니다." },
+    queueRemoveTip = { "Remove from queue", "제작 큐에서 제거" },
+    queueSummary = { "%d recipes · %d crafts", "제조법 %d종 · 총 %d회" },
+    queueMissingCost = { "Missing %s", "부족 재료 %s" },
+    queueEstProfit = { "Est. profit %s", "예상 순익 %s" },
+    queueNeedHave = { "Need %d · Have %d", "필요 %d · 보유 %d" },
+    queueHaveAlt = { "Own %d + Alt %d", "내 %d + 부캐 %d" },
+    queueMissingShort = { "Need %d", "부족 %d" },
+    queueEnough = { "Enough", "충분" },
+    queueUsedIn = { "Used in", "사용 제조법" },
+    addToAuctionCart = { "Add to Auction Cart", "경매장 장바구니에 담기" },
+    addToAuctionCartTip = {
+        "Add all missing auction house reagents to the BayzUI - Bags auction cart.",
+        "부족한 경매장 재료를 BayzUI - Bags 경매장 장바구니에 한 번에 담습니다.",
+    },
+    findReagentSource = { "Find Reagent Source", "재료 구하기 위치 보기" },
+    findReagentSourceShort = { "Find", "위치" },
+    findReagentSourceTip = {
+        "Show where to gather or fish the selected (or first) missing reagent.",
+        "선택한(또는 첫 번째) 부족한 재료의 채집·드롭·낚시 위치를 표시합니다.",
+    },
+    findSourceFishTip = { "Click: Show fishing spot in BayzUI - Fishing", "클릭: BayzUI - Fishing에서 낚시 위치 보기" },
+    findSourceMapTip = { "Click: Show item source in BayzUI - MapFinder", "클릭: BayzUI - MapFinder에서 획득 위치 보기" },
+    auctionCartAdded = { "Added %d missing reagents to the auction cart.", "경매장 장바구니에 부족한 재료 %d종을 담았습니다." },
+    auctionCartEmpty = { "No missing auction house reagents to add.", "경매장에서 구매할 부족한 재료가 없습니다." },
+    auctionCartNoBags = {
+        "BayzUI - Bags is not loaded; cannot add items to the auction cart.",
+        "BayzUI - Bags 애드온이 활성화되어 있지 않아 경매장 장바구니에 담을 수 없습니다.",
+    },
+    reagentSourceNone = {
+        "%s: No Fishing or MapFinder addon is loaded to show this reagent's source.",
+        "%s: 위치를 표시할 낚시 또는 지도 애드온이 활성화되어 있지 않습니다.",
+    },
+    reagentNoMissing = { "No missing reagents to locate.", "위치를 찾을 부족한 재료가 없습니다." },
+}
+local queueLangOrder = { "en", "ko", "de", "fr", "es", "ru", "zhCN", "zhTW" }
+for key, translations in pairs(queueAndProfitText) do
+    for idx, code in ipairs(queueLangOrder) do
+        if translations[idx] then LOCALE_TABLES[code][key] = translations[idx] end
+    end
+end
+
+local hyjalCurrencyText = {
+    currencyHyjal = {
+        "Hyjal Essence", "하이잘 정수", "Hyjal-Essenz", "Essence d'Hyjal",
+        "Esencia de Hyjal", "Эссенция Хиджала", "海加尔精华", "海加爾精華",
+    },
+    currencyHyjalAmount = {
+        "%d Essence", "정수 %d개", "%d Essenz", "%d essence",
+        "%d esencia", "%d эссенц.", "%d 个精华", "%d 個精華",
+    },
+    currencyHyjalBalanceLabel = {
+        "Malleable Essence of Nature: %s", "유연한 자연의 정수: %s", "Formbare Essenz der Natur: %s", "Essence de nature malléable : %s",
+        "Esencia de naturaleza maleable: %s", "Податливая эссенция природы: %s", "可塑自然精华：%s", "可塑自然精華：%s",
+    },
+    currencyHyjalMap = {
+        "Vendor map", "상인 지도", "Händlerkarte", "Carte marchand",
+        "Ver mapa", "Карта торговца", "商人地图", "商人地圖",
+    },
+    currencyHyjalStep1Title = {
+        "Disenchant raid drops", "공격대 장비 마력 추출", "Schlachtzugsbeute entzaubern", "Désenchanter le butin de raid",
+        "Desencantar botín de banda", "Распыление добычи рейда", "分解团队副本装备", "分解團隊副本裝備",
+    },
+    currencyHyjalStep1Body = {
+        "Disenchant items from Hyjal Summit or Barrow Deeps to earn Malleable Essence of Nature. Count includes bags and bank.",
+        "하이잘 정상 또는 지하 심굴에서 얻은 장비를 마력 추출하면 유연한 자연의 정수를 획득합니다. 보유량은 가방과 은행 합산 기준입니다.",
+        "Entzaubere Gegenstände vom Hyjalgipfel oder aus den Grabhügeltiefen für Formbare Essenz der Natur. Zählt Taschen und Bank.",
+        "Désenchantez des objets du sommet d'Hyjal ou des profondeurs des Galeries pour obtenir de l'Essence de nature malléable (sacs et banque).",
+        "Desencanta objetos de la Cima Hyjal o las Profundidades del Túmulo para obtener Esencia de naturaleza maleable (bolsas y banco).",
+        "Распыляйте предметы с Вершины Хиджала или из Глубин Кургана, чтобы получать Податливую эссенцию природы (сумки и банк).",
+        "分解海加尔峰或兽穴深渊掉落的装备可获得可塑自然精华。数量包含背包与银行。",
+        "分解海加爾峰或獸穴深淵掉落的裝備可獲得可塑自然精華。數量包含背包與銀行。",
+    },
+    currencyHyjalStep2Title = {
+        "Exchange for T1 patterns", "T1 방어구 도안 교환", "Gegen T1-Muster tauschen", "Échanger contre des patrons T1",
+        "Canjear por patrones T1", "Обмен на выкройки T1", "兑换 T1 图样", "兌換 T1 圖樣",
+    },
+    currencyHyjalStep2Body = {
+        "Bring 6 or 8 Essences to Aisarra Nightmeadow in Mount Hyjal (71, 51.2) for Blacksmithing, Leatherworking, or Tailoring patterns.",
+        "하이잘 산(71, 51.2)의 아이사라 나이트메도우에게 정수 6개 또는 8개로 대장기술·가죽세공·재봉술 도안을 교환할 수 있습니다.",
+        "Tausche 6 oder 8 Essenzen bei Aisarra Nightmeadow im Hyjal (71, 51.2) gegen Schmiede-, Leder- oder Schneidereimuster.",
+        "Échangez 6 ou 8 essences auprès d'Aisarra Nightmeadow au mont Hyjal (71, 51.2) contre des patrons de forge, cuir ou couture.",
+        "Cambia 6 u 8 esencias con Aisarra Nightmeadow en Monte Hyjal (71, 51.2) por patrones de herrería, peletería o sastrería.",
+        "Обменяйте 6 или 8 эссенций у Айсарры Ночной Луг на горе Хиджал (71, 51.2) на рецепты кузнечного дела, кожевничества или портняжного дела.",
+        "在海加尔山（71, 51.2）找艾萨拉·夜草，用 6 或 8 个精华兑换锻造、制皮或裁缝图样。",
+        "在海加爾山（71, 51.2）找艾薩拉·夜草，用 6 或 8 個精華兌換鍛造、製皮或裁縫圖樣。",
+    },
+    currencyHyjalVendorRowHint = {
+        "T1 pattern vendor · Click to locate on the map",
+        "T1 도안 교환 상인 · 클릭하면 지도에서 위치를 찾습니다",
+        "T1-Musterhändlerin · Klick zeigt die Position auf der Karte",
+        "Marchande des patrons T1 · Clic pour afficher sur la carte",
+        "Vendedora de patrones T1 · Clic para ubicar en el mapa",
+        "Торговка рецептами T1 · Клик показывает место на карте",
+        "T1 图样商人 · 点击在地图上定位",
+        "T1 圖樣商人 · 點擊在地圖上定位",
+    },
+    currencyHyjalHighlights = {
+        "Key Mount Hyjal profession recipes", "하이잘 산 주요 전문기술 제조법", "Wichtige Berufsrezepte vom Hyjal", "Recettes de métiers clés du mont Hyjal",
+        "Recetas clave de profesión de Hyjal", "Ключевые рецепты горы Хиджал", "海加尔山关键专业配方", "海加爾山關鍵專業配方",
+    },
+    currencyHyjalHighlightsNote = {
+        "Click a recipe to open it in the browser. Right-click to find its source on the map.",
+        "항목을 클릭하면 제조법 목록에서 바로 엽니다. 우클릭하면 지도에서 획득처를 찾습니다.",
+        "Klicke ein Rezept an, um es zu öffnen. Rechtsklick sucht die Quelle auf der Karte.",
+        "Cliquez sur une recette pour l'ouvrir. Clic droit pour chercher sa source sur la carte.",
+        "Haz clic en una receta para abrirla. Clic derecho para buscar su origen en el mapa.",
+        "Нажмите на рецепт, чтобы открыть его. ПКМ — найти источник на карте.",
+        "点击配方在列表中打开；右键在地图上查找来源。",
+        "點擊配方在列表中開啟；右鍵在地圖上尋找來源。",
+    },
+    currencyHyjalBadge = {
+        "Skill / Status", "숙련도 / 상태", "Fertigkeit / Status", "Compétence / État",
+        "Habilidad / Estado", "Навык / Статус", "技能 / 状态", "技能 / 狀態",
+    },
+    currencyHyjalRecipesHeading = {
+        "Hyjal T1 armor patterns (×6 / ×8)", "하이잘 T1 방어구 도안 (정수 ×6 / ×8)", "Hyjal-T1-Rüstungsmuster (×6 / ×8)", "Patrons d'armure T1 d'Hyjal (×6 / ×8)",
+        "Patrones de armadura T1 de Hyjal (×6 / ×8)", "Рецепты брони T1 Хиджала (×6 / ×8)", "海加尔 T1 护甲图样（×6 / ×8）", "海加爾 T1 護甲圖樣（×6 / ×8）",
+    },
+    currencyHyjalRecipesNote = {
+        "Affordability uses your bag + bank Malleable Essence of Nature count. Click to open a recipe; right-click to locate the vendor.",
+        "가방과 은행의 유연한 자연의 정수를 합산해 교환 가능 여부를 표시합니다. 클릭하면 제조법으로 이동하고, 우클릭하면 상인 위치를 엽니다.",
+        "Berechnung nutzt Formbare Essenz der Natur aus Taschen und Bank. Klick öffnet das Rezept, Rechtsklick zeigt den Händler.",
+        "Le calcul utilise vos Essences de nature malléables en sacs et banque. Clic pour ouvrir la recette ; clic droit pour le marchand.",
+        "Usa tus Esencias de naturaleza maleables de bolsas y banco. Clic abre la receta; clic derecho muestra a la vendedora.",
+        "Учитывает эссенции в сумках и банке. Клик открывает рецепт, ПКМ показывает торговца.",
+        "按背包与银行中的可塑自然精华计算是否足够。点击打开配方，右键定位商人。",
+        "依背包與銀行中的可塑自然精華計算是否足夠。點擊開啟配方，右鍵定位商人。",
+    },
+    currencyHyjalRecipesEmpty = {
+        "No Hyjal T1 patterns found for this profession.", "이 전문기술의 하이잘 T1 도안을 찾지 못했습니다.", "Keine Hyjal-T1-Muster für diesen Beruf gefunden.", "Aucun patron T1 d'Hyjal trouvé pour ce métier.",
+        "No se encontraron patrones T1 de Hyjal para esta profesión.", "Для этой профессии не найдены рецепты T1 Хиджала.", "未找到该专业的海加尔 T1 图样。", "未找到該專業的海加爾 T1 圖樣。",
+    },
+    currencyHyjalClickOpen = {
+        "Click: Open in Recipes", "클릭: 제조법 목록에서 열기", "Klick: In Rezepten öffnen", "Clic : ouvrir dans les recettes",
+        "Clic: abrir en Recetas", "Клик: открыть в рецептах", "点击：在配方列表中打开", "點擊：在配方列表中開啟",
+    },
+    currencyHyjalKnown = {
+        "Learned", "배움", "Erlernt", "Apprise",
+        "Aprendida", "Изучено", "已学会", "已學會",
+    },
+    currencyHyjalUnlearned = {
+        "Not learned", "미습득", "Nicht erlernt", "Non apprise",
+        "No aprendida", "Не изучено", "未学会", "未學會",
+    },
+    currencyHyjalNoteLotusClaw = {
+        "Chance for Death Lotus when herbing in Hyjal", "하이잘에서 약초 채집 시 확률적으로 죽음 연꽃 획득", "Chance auf Todeslotus beim Kräutersammeln im Hyjal", "Chance d'obtenir du Lotus mortel en cueillette à Hyjal",
+        "Probabilidad de Loto mortal al recoger hierbas en Hyjal", "Шанс получить Лотос смерти при сборе трав в Хиджале", "在海加尔采集草药时有几率获得死亡莲花", "在海加爾採集草藥時有機率獲得死亡蓮花",
+    },
+    currencyHyjalNoteFlaskAccuracy = {
+        "Hyjal flask · +30 Stamina, +2% Hit", "하이잘 영약 · 체력 +30, 적중률 +2%", "Hyjal-Fläschchen · +30 Ausdauer, +2 % Trefferwertung", "Flacon d'Hyjal · +30 Endurance, +2 % toucher",
+        "Frasco de Hyjal · +30 aguante, +2 % golpe", "Настой Хиджала · +30 выносл., +2% меткость", "海加尔合剂 · +30 耐力，+2% 命中", "海加爾精煉藥劑 · +30 耐力，+2% 命中",
+    },
+    currencyHyjalNoteFlaskAggression = {
+        "Hyjal flask · +30 Stamina, +2% Crit", "하이잘 영약 · 체력 +30, 치명타 +2%", "Hyjal-Fläschchen · +30 Ausdauer, +2 % krit. Treffer", "Flacon d'Hyjal · +30 Endurance, +2 % critique",
+        "Frasco de Hyjal · +30 aguante, +2 % crítico", "Настой Хиджала · +30 выносл., +2% крит", "海加尔合剂 · +30 耐力，+2% 暴击", "海加爾精煉藥劑 · +30 耐力，+2% 致命",
+    },
+    currencyHyjalNoteFlaskPrecision = {
+        "Hyjal flask · +30 Stamina, -2% Dodge/Parry", "하이잘 영약 · 체력 +30, 회피·무기 막기 -2%", "Hyjal-Fläschchen · +30 Ausdauer, -2 % Ausweichen/Parieren", "Flacon d'Hyjal · +30 Endurance, -2 % esquive/parade",
+        "Frasco de Hyjal · +30 aguante, -2 % esquiva/parada", "Настой Хиджала · +30 выносл., -2% уклонение/парирование", "海加尔合剂 · +30 耐力，-2% 躲闪/招架", "海加爾精煉藥劑 · +30 耐力，-2% 閃躲/招架",
+    },
+    currencyHyjalNoteFlaskSwiftness = {
+        "Hyjal flask · +30 Stamina, +2% Haste", "하이잘 영약 · 체력 +30, 가속 +2%", "Hyjal-Fläschchen · +30 Ausdauer, +2 % Tempo", "Flacon d'Hyjal · +30 Endurance, +2 % hâte",
+        "Frasco de Hyjal · +30 aguante, +2 % celeridad", "Настой Хиджала · +30 выносл., +2% скорость", "海加尔合剂 · +30 耐力，+2% 急速", "海加爾精煉藥劑 · +30 耐力，+2% 加速",
+    },
+    currencyHyjalNoteTransporter = {
+        "Mount Hyjal teleport · Pexmit (59.2, 45.5) / Quest reward", "하이잘 산 이동기 · 펙스미트 (59.2, 45.5) 판매 / 퀘스트 보상", "Hyjal-Teleporter · Pexmit (59.2, 45.5) / Questbelohnung", "Téléportation mont Hyjal · Pexmit (59.2, 45.5) / Quête",
+        "Teletransporte Monte Hyjal · Pexmit (59.2, 45.5) / Misión", "Телепорт в Хиджал · Пексмит (59.2, 45.5) / Задание", "海加尔山传送 · 佩克斯米特 (59.2, 45.5) / 任务奖励", "海加爾山傳送 · 佩克斯米特 (59.2, 45.5) / 任務獎勵",
+    },
+}
+for key, translations in pairs(hyjalCurrencyText) do
+    for idx, code in ipairs(queueLangOrder) do
+        if translations[idx] then LOCALE_TABLES[code][key] = translations[idx] end
+    end
+end
+
+local cockpitAndActionText = {
+    kpiCraftable = {
+        "Craftable", "제작 가능", "Herstellbar", "Réalisable",
+        "Fabricable", "Можно создать", "可制作", "可製作",
+    },
+    kpiProfitable = {
+        "Profitable", "흑자", "Gewinn", "Rentable",
+        "Rentable", "Выгодно", "盈利", "獲利",
+    },
+    kpiMissing = {
+        "Short mats", "재료 부족", "Fehl. Mat.", "Manque",
+        "Faltan mat.", "Не хватает", "缺材料", "缺材料",
+    },
+    kpiHyjal = {
+        "Hyjal Ess.", "하이잘 정수", "Hyjal-Ess.", "Ess. Hyjal",
+        "Es. Hyjal", "Эсс. Хидж.", "海加尔精华", "海加爾精華",
+    },
+    kpiFavor = {
+        "Favor", "상인의 호의", "Gunst", "Faveur",
+        "Favor", "Распол.", "青睐", "青睞",
+    },
+    kpiCraftableTip = {
+        "Recipes you can craft right now with bag reagents (bank+ counted in parentheses).",
+        "현재 가방 재료로 즉시 제작 가능한 제조법 수입니다 (괄호 안은 은행 포함).",
+        "Rezepte, die du sofort aus Taschen-Materialien herstellen kannst (Bank+ in Klammern).",
+        "Recettes réalisables immédiatement avec vos sacs (banque+ entre parenthèses).",
+        "Recetas que puedes crear ahora con tus bolsas (banco+ entre paréntesis).",
+        "Рецепты, доступные для создания из сумок (в скобках с банком).",
+        "当前背包材料即可制作的配方数（括号内含银行）。",
+        "目前背包材料即可製作的配方數（括號內含銀行）。",
+    },
+    kpiProfitableTip = {
+        "Profitable recipes at current AH prices. Click to toggle the Profitable filter.",
+        "현재 경매장 시세 기준 흑자 제조법 수입니다. 클릭하면 흑자 필터를 켜거나 끕니다.",
+        "Gewinnbringende Rezepte zu aktuellen Auktionspreisen. Klick schaltet den Gewinn-Filter um.",
+        "Recettes rentables aux prix HV actuels. Cliquez pour activer/désactiver le filtre.",
+        "Recetas rentables al precio actual de subasta. Clic para alternar el filtro.",
+        "Прибыльные рецепты по ценам аукциона. Клик переключает фильтр прибыли.",
+        "按当前拍卖行价格盈利的配方数。点击切换盈利筛选。",
+        "依目前拍賣場價格獲利的配方數。點擊切換獲利篩選。",
+    },
+    kpiMissingTip = {
+        "Recipes currently missing one or more reagents.",
+        "재료가 1개 이상 부족한 제조법 수입니다.",
+        "Rezepte, für die mindestens ein Material fehlt.",
+        "Recettes auxquelles il manque au moins un composant.",
+        "Recetas a las que les falta algún material.",
+        "Рецепты, для которых не хватает материалов.",
+        "缺少至少一种材料的配方数。",
+        "缺少至少一種材料的配方數。",
+    },
+    levelingBtn = {
+        "Leveling Panel", "올리기 패널", "Hochleveln", "Monter",
+        "Subir", "Прокачка", "冲技能面板", "衝技能面板",
+    },
+    cartMissingBtn = {
+        "Add Missing", "장바구니 담기", "Fehlende +", "Manquants +",
+        "Añadir falt.", "В корзину", "加入缺料", "加入缺料",
+    },
+    cartMissingTip = {
+        "Add all missing reagents for this recipe to BayzUI - Bags Auction Cart.",
+        "이 제조법의 부족한 재료를 BayzUI - Bags 경매장 장바구니에 바로 담습니다.",
+        "Legt fehlende Materialien dieses Rezepts in den Auktions-Warenkorb von BayzUI - Bags.",
+        "Ajoute tous les composants manquants au panier HV de BayzUI - Bags.",
+        "Añade los materiales faltantes al carrito de subasta de BayzUI - Bags.",
+        "Добавляет недостающие материалы в корзину аукциона BayzUI - Bags.",
+        "将此配方缺少的材料加入 BayzUI - Bags 拍卖购物车。",
+        "將此配方缺少的材料加入 BayzUI - Bags 拍賣購物車。",
+    },
+    ahSearchBtn = {
+        "AH Search", "경매장 검색", "AH-Suche", "Chercher HV",
+        "Buscar sub.", "Поиск аук.", "搜拍卖行", "搜拍賣場",
+    },
+    ahSearchTip = {
+        "Search the first missing reagent (or the crafted item) in the open Auction House.",
+        "열려 있는 경매장에서 첫 번째 부족한 재료(또는 완성품)를 바로 검색합니다.",
+        "Sucht das erste fehlende Material (oder den hergestellten Gegenstand) im offenen Auktionshaus.",
+        "Recherche le premier composant manquant (ou l'objet créé) à l'hôtel des ventes ouvert.",
+        "Busca el primer material faltante (o el objeto creado) en la subasta abierta.",
+        "Ищет первый недостающий материал (или предмет) на открытом аукционе.",
+        "在已打开的拍卖行搜索首个缺少的材料（或成品）。",
+        "在已開啟的拍賣場搜尋首個缺少的材料（或成品）。",
+    },
+    ahSearchClosed = {
+        "Open the Auction House first to search.",
+        "검색하려면 먼저 경매장을 여세요.",
+        "Öffne zuerst das Auktionshaus für die Suche.",
+        "Ouvrez d'abord l'hôtel des ventes pour rechercher.",
+        "Abre primero la casa de subastas para buscar.",
+        "Сначала откройте аукцион для поиска.",
+        "请先打开拍卖行后再搜索。",
+        "請先開啟拍賣場後再搜尋。",
+    },
+    groupFinderBtn = {
+        "Find Party", "파티 찾기", "Gruppe", "Groupe",
+        "Buscar grupo", "Поиск гр.", "找队伍", "找隊伍",
+    },
+    groupFinderTip = {
+        "Open BayzUI - Group Finder filtered to this dungeon/raid.",
+        "해당 던전·공격대로 BayzUI - Group Finder 파티 찾기를 엽니다.",
+        "Öffnet BayzUI - Group Finder für diesen Dungeon/Schlachtzug.",
+        "Ouvre BayzUI - Group Finder filtré sur ce donjon/raid.",
+        "Abre BayzUI - Group Finder filtrado para esta mazmorra/banda.",
+        "Открывает BayzUI - Group Finder для этого подземелья/рейда.",
+        "打开 BayzUI - Group Finder 并筛选此地下城/团队。",
+        "開啟 BayzUI - Group Finder 並篩選此地城/團隊。",
+    },
+    groupFinderMissing = {
+        "BayzUI - Group Finder is not loaded.",
+        "BayzUI - Group Finder 애드온이 필요합니다.",
+        "BayzUI - Group Finder ist nicht geladen.",
+        "BayzUI - Group Finder n'est pas chargé.",
+        "BayzUI - Group Finder no está cargado.",
+        "BayzUI - Group Finder не загружен.",
+        "未加载 BayzUI - Group Finder。",
+        "未載入 BayzUI - Group Finder。",
+    },
+    reagentCartTip = {
+        "Click + to add missing (%d) to Auction Cart",
+        "+ 클릭: 부족한 %d개 경매장 장바구니 담기",
+        "Klick +: Fehlende (%d) in den Warenkorb",
+        "Clic + : ajouter manquants (%d) au panier",
+        "Clic +: añadir faltantes (%d) al carrito",
+        "Клик +: добавить нехватку (%d) в корзину",
+        "点击 +：将缺少的 %d 个加入购物车",
+        "點擊 +：將缺少的 %d 個加入購物車",
+    },
+    optLiveStatus = {
+        "Live status", "실시간 상태", "Live-Status", "État en direct",
+        "Estado actual", "Текущий статус", "实时状态", "即時狀態",
+    },
+    optOpenCurrency = {
+        "Open Currency Rewards", "화폐 보상창 열기", "Währungsbelohnungen öffnen", "Ouvrir récompenses monnaies",
+        "Abrir recompensas de moneda", "Открыть награды за валюту", "打开货币奖励窗", "開啟貨幣獎勵窗",
+    },
+    optPricesSummary = {
+        "AH cache: %d items · %s", "경매장 시세: %d건 · %s", "AH-Cache: %d Einträge · %s", "Cache HV : %d objets · %s",
+        "Caché sub.: %d obj. · %s", "Кэш аук.: %d предм. · %s", "拍卖缓存：%d 项 · %s", "拍賣快取：%d 項 · %s",
+    },
+    optNoPrices = {
+        "AH cache: empty", "경매장 시세: 없음", "AH-Cache: leer", "Cache HV : vide",
+        "Caché sub.: vacía", "Кэш аук.: пусто", "拍卖缓存：空", "拍賣快取：空",
+    },
+    optBalances = {
+        "Hyjal Ess.: %d  ·  Favor: %s", "하이잘 정수: %d  ·  호의: %s", "Hyjal-Ess.: %d  ·  Gunst: %s", "Ess. Hyjal : %d  ·  Faveur : %s",
+        "Es. Hyjal: %d  ·  Favor: %s", "Эсс. Хидж.: %d  ·  Распол.: %s", "海加尔精华：%d  ·  青睐：%s", "海加爾精華：%d  ·  青睞：%s",
+    },
+    detailSourceLabel = {
+        "Source", "획득", "Quelle", "Source",
+        "Fuente", "Источник", "来源", "來源",
+    },
+    detailProfitLabel = {
+        "Economy", "손익", "Bilanz", "Bilan",
+        "Balance", "Выгода", "收益", "收益",
+    },
+    detailFavorLabel = {
+        "Favor", "호의", "Gunst", "Faveur",
+        "Favor", "Распол.", "青睐", "青睞",
+    },
+    detailRepLabel = {
+        "Rep", "평판", "Ruf", "Rép.",
+        "Rep.", "Реп.", "声望", "聲望",
+    },
+}
+for key, translations in pairs(cockpitAndActionText) do
+    for idx, code in ipairs(queueLangOrder) do
+        if translations[idx] then LOCALE_TABLES[code][key] = translations[idx] end
+    end
+end
