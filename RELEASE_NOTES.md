@@ -1,11 +1,13 @@
-# v1.0.0
+# v1.0.1
 
 ### 한국어
-- **BayzUI - Professions** 정식 첫 출시 (WoW Forever 1.60.1 대응).
-- 전문 기술 창 옆에 배우지 않은 전문 기술까지 탭으로 추가해 모든 제조법을 바로 조회.
-- 제조법 획득처, 숙련도 구간, 부캐 제작 가능 여부 및 아이템 툴팁 재료 용도 표시(8개 언어).
+- 제작 재료·도안 데이터와 경매장 시세 스캔 속도를 개선하고, 중립 경매장 조회 시 진영 시세가 덮어쓰이지 않도록 분리했습니다.
+- 도안 드롭처의 파티 찾기 버튼이 혈투의 전장·스톰윈드 지하감옥·하이잘 정상·지하굴 등 올바른 던전을 열도록 수정하고, 경매장 장바구니 추가 시 중복 채팅 출력과 언어 테이블 반환 오류를 수정했습니다.
+- 공용 UI 디자인, 설정창, 게임패드 및 공유 라이브러리를 최신 버전으로 갱신했습니다.
+- 게임에서 새로 확인한 데이터(전문기술 도안 정보)를 반영했습니다.
 
 ### English
-- Initial release of **BayzUI - Professions** for WoW Forever 1.60.1.
-- Adds clean side tabs for every profession—including ones you have not learned—directly beside your tradeskill window.
-- Shows recipe sources, skill breakpoints, alt crafters, and reagent usage tooltips across 8 languages.
+- Updated recipe/crafting data, sped up auction scanning, and isolated Neutral Auction House scans from faction price caches.
+- Fixed Find Party dungeon links (Dire Maul, Stockade, Hyjal Summit, Barrow Deeps, etc.), duplicate auction cart chat messages, and active locale lookup.
+- Updated unified UI styling, settings window, gamepad, and shared libraries.
+- Added newly confirmed data from the game (profession recipe data).
