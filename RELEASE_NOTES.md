@@ -1,11 +1,9 @@
-# v1.0.2
+# v1.0.3
 
 ### 한국어
-- 상인·경매장(1.60.1 현대/클래식 UI 모두 지원)에 도안·아이템의 "이미 배움(✓) / 지금 습득 가능(★) / 부캐 보유(◆)" 체크 배지를 추가했습니다.
-- 전 캐릭터 전문기술 쿨타임 & 휴식 경험치(150% 오프라인 투영) 통합 보드를 추가했습니다.
-- 공용 게임패드·공유 라이브러리를 최신화했습니다.
+- 최근 클릭·사용한 BayzUI 창이 자동으로 최상단에 표시되도록 공용 창 포커스 관리를 추가했습니다.
+- 이동 가능한 전문기술 및 설정 창을 게임 화면 밖으로도 자유롭게 옮길 수 있도록 화면 경계 제한을 해제했습니다.
 
 ### English
-- Added Vendor & Auction House recipe badges showing Known (✓), Learnable Now (★), and Owned by Alt (◆) across both modern and classic AH frames.
-- Added an account-wide Profession Cooldowns & Rested XP (150% offline projection) tracker board.
-- Updated shared gamepad and data-sync libraries.
+- Added shared BayzUI window focus management so the most recently used window automatically rises to the front.
+- Removed strict screen-edge clamping so movable profession and settings windows can be dragged freely past screen borders.
