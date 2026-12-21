@@ -233,6 +233,21 @@ local function ensureWindow()
                                 tip = function() return L.craftCostTooltipDesc end,
                                 get = function() return ns.DB.craftCostTooltip ~= false end,
                                 set = function(v) ns.DB.craftCostTooltip = v and true or false end },
+                            { kind = "toggle", key = "vendorAhBadges",
+                                text = function() return L.vendorAhBadges end,
+                                tip = function() return L.vendorAhBadgesTip end,
+                                get = function() return ns.DB.vendorAhBadges ~= false end,
+                                set = function(v)
+                                    ns.DB.vendorAhBadges = v and true or false
+                                    if ns.VendorAHBadges and ns.VendorAHBadges.RefreshAll then ns.VendorAHBadges.RefreshAll() end
+                                end },
+                            { kind = "toggle", key = "altCooldownAlert",
+                                text = function() return L.optAltCooldowns end,
+                                get = function() return ns.DB.altCooldownAlert ~= false end,
+                                set = function(v) ns.DB.altCooldownAlert = v and true or false end },
+                            { kind = "action", key = "openAltBoard", tone = "steel",
+                                text = function() return L.optOpenAltBoard or "Alt Cooldowns & Rested XP" end,
+                                run = function() if ns.ToggleAltCooldowns then ns.ToggleAltCooldowns() end end },
                             { kind = "action", key = "openBrowser",
                                 text = { "전문기술 도안 창 열기 (/bzpr)", "Open Recipe Browser (/bzpr)" },
                                 run = function() openStandaloneRecipes() end },
@@ -255,6 +270,8 @@ local function ensureWindow()
                                     ns.DB.iconSize = 30
                                     ns.DB.reagentTooltip = true
                                     ns.DB.craftCostTooltip = true
+                                    ns.DB.vendorAhBadges = true
+                                    ns.DB.altCooldownAlert = true
                                     ns.DB.quickModifier = "ALT"
                                     if ns.UpdateQuickModifier then ns.UpdateQuickModifier() end
                                     if ns.GetBrowserMainFrame() and not ns.GetBrowserMainFrame().attached then

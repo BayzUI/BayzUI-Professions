@@ -51,6 +51,8 @@ Modules\DarkmoonPlan.lua
 Modules\DarkmoonMarketPlan.lua
 UI\RecipeBrowser.lua
 Modules\RecipeStatus.lua
+Modules\VendorAHBadges.lua
+Modules\AltCooldowns.lua
 Modules\Leveling.lua
 Modules\DarkmoonAuctions.lua
 Modules\Favor.lua

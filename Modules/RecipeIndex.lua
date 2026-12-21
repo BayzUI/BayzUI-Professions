@@ -616,13 +616,32 @@ RecipeCatalogIndex.FormatRecipeDifficultyThresholds = ns.FormatRecipeDifficultyT
 do
     local share = _G.BayzUI_Share
     if type(share) == "table" and type(share.RegisterCallback) == "function" then
+        local hotfixQueued = false
+        local function runHotfixes()
+            hotfixQueued = false
+            if InCombatLockdown and InCombatLockdown() then
+                if C_Timer and C_Timer.After then
+                    hotfixQueued = true
+                    C_Timer.After(5, runHotfixes)
+                end
+                return
+            end
+            local updated = RecipeCatalogIndex.applyAllLiveRecipeHotfixes()
+            if updated > 0 then
+                recipeProfessionMap, reagentLookupIndex, indexedData, bySpell = nil, nil, nil, nil
+                notifyDataChanged()
+            end
+        end
         share.RegisterCallback("BayzUI-Professions-LiveRecipe", function(kinds)
             if type(kinds) ~= "table" then return end
-            if kinds.recipe or kinds.liveRecipe or kinds.C or kinds.ephemeral then
-                local updated = RecipeCatalogIndex.applyAllLiveRecipeHotfixes()
-                if updated > 0 then
-                    recipeProfessionMap, reagentLookupIndex, indexedData, bySpell = nil, nil, nil, nil
-                    notifyDataChanged()
+            if kinds.recipe or kinds.liveRecipe or kinds.C then
+                if C_Timer and C_Timer.After then
+                    if not hotfixQueued then
+                        hotfixQueued = true
+                        C_Timer.After(2, runHotfixes)
+                    end
+                else
+                    runHotfixes()
                 end
             end
         end)

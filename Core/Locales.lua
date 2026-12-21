@@ -696,7 +696,7 @@ function LocaleRegistry.resolveCatName(koName, enName)
     return enName or koName
 end
 
-local DEFAULTS = { collapsed = {}, onlyNew = false, cap = false, hideUnknownSource = false, standalonePos = nil, tabPos = "left", hideLearned = true, lang = "auto", canLearnOnly = false, searchAll = false, reagentTooltip = true, craftCostTooltip = true, hideOtherFaction = true, quickModifier = "ALT", favorites = {}, onlyFavorites = false, onlyProfit = false, onlyCurrency = false, onlyRep = false, craftQueue = {} }
+local DEFAULTS = { collapsed = {}, onlyNew = false, cap = false, hideUnknownSource = false, standalonePos = nil, tabPos = "left", hideLearned = true, lang = "auto", canLearnOnly = false, searchAll = false, reagentTooltip = true, craftCostTooltip = true, vendorAhBadges = true, altCooldownAlert = true, hideOtherFaction = true, quickModifier = "ALT", favorites = {}, onlyFavorites = false, onlyProfit = false, onlyCurrency = false, onlyRep = false, craftQueue = {} }
 ns.DB = nil
 ns.GetSavedDatabase = function() return ns.DB end
 ns.GetActiveLocaleTable = function() return ns.L end
@@ -1807,6 +1807,75 @@ local cockpitAndActionText = {
     detailRepLabel = {
         "Rep", "평판", "Ruf", "Rép.",
         "Rep.", "Реп.", "声望", "聲望",
+    },
+    vendorAhBadges = {
+        "Vendor & AH known/learnable badges",
+        "상인·경매장 이미 배움/습득 가능 배지",
+        "Händler- & AH-Abzeichen (bekannt/erlernbar)",
+        "Badges marchand & HV (connu/apprenable)",
+        "Insignias de vendedor y subasta (conocido/aprendible)",
+        "Значки у торговцев и на аукционе (изучено/доступно)",
+        "商人/拍卖行已学与可学角标",
+        "商人/拍賣場已學與可學角標",
+    },
+    vendorAhBadgesTip = {
+        "Shows a green check (already known) or gold star (learnable now) badge directly on vendor and auction house icons.",
+        "상인과 경매장 아이템 아이콘에 초록 체크(이미 배움) 또는 금색 별(지금 습득 가능) 배지를 바로 표시합니다.",
+        "Zeigt direkt auf Händler- und Auktionssymbolen ein grünes Häkchen (bekannt) oder einen goldenen Stern (jetzt erlernbar).",
+        "Affiche une coche verte (déjà connu) ou une étoile dorée (apprenable maintenant) directement sur les icônes de marchand et de l'HV.",
+        "Muestra una marca verde (ya conocido) o una estrella dorada (aprendible ahora) directamente en los iconos de vendedor y subasta.",
+        "Показывает зелёную галочку (уже изучено) или золотую звезду (можно изучить сейчас) прямо на значках у торговцев и на аукционе.",
+        "直接在商人与拍卖行物品图标上显示绿色勾选（已学会）或金色星标（当前可学）。",
+        "直接在商人與拍賣場物品圖示上顯示綠色勾選（已學會）或金色星標（目前可學）。",
+    },
+    optAltCooldowns = {
+        "Notify on login when alt profession cooldowns are ready",
+        "접속 시 부캐 전문기술 쿨타임 완료 알림",
+        "Beim Einloggen über bereite Twink-Berufs-Abklingzeiten informieren",
+        "Notifier à la connexion quand un temps de recharge de reroll est prêt",
+        "Avisar al conectar cuando haya tiempos de reutilización de alts listos",
+        "Уведомлять при входе о готовых кд профессий у альтов",
+        "登录时提醒小号专业冷却就绪",
+        "登入時提醒分身專業冷卻就緒",
+    },
+    optOpenAltBoard = {
+        "Alt Cooldowns & Rested XP Board",
+        "전 캐릭터 쿨타임 · 휴식 경험치 보드 열기",
+        "Twink-Abklingzeiten & Erholungs-EP öffnen",
+        "Ouvrir le suivi des temps de recharge & repos",
+        "Abrir panel de reutilización y XP descansada",
+        "Открыть сводку кд и бодрости альтов",
+        "打开全角色冷却与双倍经验面板",
+        "開啟全角色冷卻與雙倍經驗面板",
+    },
+    altBoardTitle = {
+        "Alt Profession Cooldowns & Rested XP",
+        "전 캐릭터 전문기술 쿨타임 · 휴식 경험치",
+        "Twink-Abklingzeiten & Erholungs-EP",
+        "Temps de recharge & XP de repos (Rerolls)",
+        "Reutilización de profesiones y XP descansada",
+        "Кд профессий и бодрость персонажей",
+        "全角色专业冷却与双倍经验",
+        "全角色專業冷卻與雙倍經驗",
+    },
+    altReady = {
+        "Ready!", "준비 완료!", "Bereit!", "Prêt !", "¡Listo!", "Готово!", "已就绪!", "已就緒!",
+    },
+    altRestedFmt = {
+        "Rested %d%%", "휴식 %d%%", "Erholt %d%%", "Repos %d%%", "Desc. %d%%", "Бодрость %d%%", "双倍 %d%%", "雙倍 %d%%",
+    },
+    altMaxLevel = {
+        "MAX", "만렙", "MAX", "MAX", "MÁX", "МАКС", "满级", "滿級",
+    },
+    altNoData = {
+        "No recorded characters yet.", "기록된 캐릭터가 없습니다.", "Noch keine Charaktere erfasst.",
+        "Aucun personnage enregistré.", "Aún no hay personajes registrados.", "Нет записанных персонажей.",
+        "尚无已记录角色。", "尚無已記錄角色。",
+    },
+    altLoginReadyFmt = {
+        "Alt profession cooldowns ready: %s", "부캐 전문기술 쿨타임 완료: %s", "Bereite Twink-Abklingzeiten: %s",
+        "Temps de recharge prêts : %s", "Reutilización lista en alts: %s", "Готовые кд профессий у альтов: %s",
+        "小号专业冷却已就绪：%s", "分身專業冷卻已就緒：%s",
     },
 }
 for key, translations in pairs(cockpitAndActionText) do
