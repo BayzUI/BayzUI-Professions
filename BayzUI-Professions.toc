@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 16002
 ## Title: BayzUI - Professions
 ## Title-enUS: BayzUI - Professions
 ## Title-koKR: BayzUI - Professions
@@ -53,6 +53,7 @@ UI\RecipeBrowser.lua
 Modules\RecipeStatus.lua
 Modules\VendorAHBadges.lua
 Modules\AltCooldowns.lua
+Modules\Crafting.lua
 Modules\Leveling.lua
 Modules\DarkmoonAuctions.lua
 Modules\Favor.lua

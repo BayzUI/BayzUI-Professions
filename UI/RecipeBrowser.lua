@@ -2767,6 +2767,11 @@ function refreshDetail()
         dataEntry.favorBtn:SetShown(favorNeed ~= nil)
     end
 
+    local craftRow = ns.Crafting and ns.Crafting.Refresh(dataEntry, r)
+    local above = craftRow and dataEntry.craftBar or dataEntry.actionBar or dataEntry.skill
+    dataEntry.where:ClearAllPoints()
+    dataEntry.where:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -8)
+    dataEntry.where:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
     dataEntry.where:SetText(where)
     local whVal = (where ~= "") and (dataEntry.where:GetStringHeight() or 0) or 0
     local mhVal = 0
@@ -2777,7 +2782,7 @@ function refreshDetail()
         if where ~= "" then
             dataEntry.metaBadge:SetPoint("TOPLEFT", dataEntry.where, "BOTTOMLEFT", 0, -4)
         else
-            dataEntry.metaBadge:SetPoint("TOPLEFT", dataEntry.actionBar or dataEntry.skill, "BOTTOMLEFT", 0, -8)
+            dataEntry.metaBadge:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -8)
         end
         dataEntry.metaBadge:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
         mhVal = (metaText ~= "") and ((dataEntry.metaBadge:GetStringHeight() or 0) + 4) or 0
@@ -2787,11 +2792,11 @@ function refreshDetail()
         elseif where ~= "" then
             dataEntry.desc:SetPoint("TOPLEFT", dataEntry.where, "BOTTOMLEFT", 0, -8)
         else
-            dataEntry.desc:SetPoint("TOPLEFT", dataEntry.actionBar or dataEntry.skill, "BOTTOMLEFT", 0, -8)
+            dataEntry.desc:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -8)
         end
         dataEntry.desc:SetPoint("RIGHT", dataEntry, "RIGHT", -16, 0)
     end
-    dataEntry.desc:SetHeight(math.max(46, (dataEntry.descBase or 120) - whVal - mhVal))
+    dataEntry.desc:SetHeight(math.max(46, (dataEntry.descBase or 120) - whVal - mhVal - (craftRow and 30 or 0)))
     if r[R_QTY] and r[R_QTY] > 1 then
         dataEntry.qty:SetText(L.makes:format(r[R_QTY]))
     else
@@ -2986,6 +2991,30 @@ function RecipeBrowserWindow.createRecipeFlatButton(parent, w, h, toneOrAccent, 
     b:SetScript("OnMouseUp", function() label:SetPoint("CENTER", 0, 0) end)
     if onClick then b:SetScript("OnClick", onClick) end
     return b
+end
+
+-- The docked window takes the game window's width, which is narrower than the standalone one.
+-- The search box gives up its room first, then the buttons shrink together.
+function RecipeBrowserWindow.layoutToolRow(windowFrame)
+    local search = windowFrame.search
+    local w = windowFrame:GetWidth() or 0
+    if not search or w <= 0 then return end
+    local cells = {
+        { windowFrame.filterButton, 88 }, { windowFrame.profitChip, 96 }, { windowFrame.expandAll, 96 },
+        { windowFrame.collapseAll, 90 }, { windowFrame.levelingBtn, 114 },
+    }
+    local sum = 0
+    for i = 1, #cells do sum = sum + cells[i][2] end
+    local room = w - 24 - 6 * #cells
+    local searchW = math.max(110, math.min(196, room - sum))
+    local ratio = math.min(1, (room - searchW) / sum)
+    if ratio <= 0 then return end
+    search:SetWidth(searchW)
+    for i = 1, #cells do
+        local b = cells[i][1]
+        b:SetWidth(math.floor(cells[i][2] * ratio))
+        b:SetText(b:GetText())
+    end
 end
 
 function RecipeBrowserWindow.launchInMapFinder(query)
@@ -3639,6 +3668,14 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     panelFrameEntry = windowFrame
     windowFrame:SetSize(860, 600)
 
+    -- Docked over the game's own window: hide its buttons instead of letting them show through.
+    local hostCover = windowFrame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    hostCover:SetPoint("TOPLEFT", 1, -1)
+    hostCover:SetPoint("BOTTOMRIGHT", -1, 1)
+    hostCover:SetColorTexture(Theme.bg[1], Theme.bg[2], Theme.bg[3], 1)
+    hostCover:Hide()
+    windowFrame.hostCover = hostCover
+
     local currencyTab = RecipeBrowserWindow.createRecipeFlatButton(windowFrame, 76, 24, "steel", ns.CurrencyPanel.Toggle)
     currencyTab:SetPoint("RIGHT", windowFrame.CloseButton, "LEFT", -6, 0)
     currencyTab:SetText(L.currencyTab)
@@ -3684,7 +3721,9 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     windowFrame.CloseButton:SetScript("OnClick", function()
         windowFrame:Hide()
 
+        -- 전투 중에는 게임이 애드온의 HideUIPanel을 막고 차단 메시지만 띄우므로 게임 창은 그대로 둔다.
         if windowFrame.attached and ProfessionsFrame and ProfessionsFrame:IsShown()
+            and not (InCombatLockdown and InCombatLockdown())
             and not (ns.GamePad and ns.GamePad.IsActive()) then
             HideUIPanel(ProfessionsFrame)
         end
@@ -4374,6 +4413,7 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     local function relayoutBrowserPanels()
         local w = windowFrame:GetWidth() or 860
         if w <= 0 then return end
+        RecipeBrowserWindow.layoutToolRow(windowFrame)
         local leftW = math.max(260, math.floor(w * 0.41))
         left:SetWidth(leftW)
         if windowFrame.queueView and windowFrame.queueView.qLeft then
@@ -4504,6 +4544,7 @@ function RecipeBrowserWindow.dockBrowserToTradeSkillFrame()
     panelFrameEntry:ClearAllPoints()
     if ProfessionsFrame and ProfessionsFrame:IsShown() then
         panelFrameEntry.attached = true
+        if panelFrameEntry.hostCover then panelFrameEntry.hostCover:Show() end
         panelFrameEntry.__bzUserScale = nil
         panelFrameEntry:SetParent(ProfessionsFrame)
         panelFrameEntry:SetScale(1)
@@ -4513,6 +4554,7 @@ function RecipeBrowserWindow.dockBrowserToTradeSkillFrame()
         if panelFrameEntry.resizeGrip then panelFrameEntry.resizeGrip:Hide() end
     else
         panelFrameEntry.attached = false
+        if panelFrameEntry.hostCover then panelFrameEntry.hostCover:Hide() end
         panelFrameEntry:SetParent(UIParent)
         panelFrameEntry:SetFrameStrata("HIGH")
         panelFrameEntry:SetSize(860, 600)
@@ -5094,7 +5136,8 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         RecipeBrowserWindow.onProfessionsFrameReady()
     elseif event == "TRADE_SKILL_SHOW" or event == "CRAFT_SHOW" then
         RecipeBrowserWindow.onProfessionsFrameReady()
-        if panelFrameEntry and panelFrameEntry.attached then panelFrameEntry:Hide() end
+        local ownCraft = ns.Crafting and ns.Crafting.Opening()
+        if panelFrameEntry and panelFrameEntry.attached and not ownCraft then panelFrameEntry:Hide() end
         if RecipeBrowserWindow.isLinkedTradeSkill() then
             ns.CurrencyPanel.Hide()
             RecipeBrowserWindow.hideProfessionSideTabs()
@@ -5114,7 +5157,8 @@ eventFrame:SetScript("OnEvent", function(_, event, arg1)
         end
     elseif event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then
         ns.CurrencyPanel.Hide()
-        if panelFrameEntry and panelFrameEntry.attached then panelFrameEntry:Hide() end
+        local ownCraft = ns.Crafting and ns.Crafting.Opening()
+        if panelFrameEntry and panelFrameEntry.attached and not ownCraft then panelFrameEntry:Hide() end
         if RecipeBrowserWindow.isLinkedTradeSkill() then
             RecipeBrowserWindow.hideProfessionSideTabs()
             if ns.LevelingPanel and ns.LevelingPanel.OnHostHidden then ns.LevelingPanel.OnHostHidden() end
