@@ -1,17 +1,9 @@
-# v1.0.4
+# v1.0.5
 
 ### 한국어
-- 추가: 애드온 창에서 바로 제작할 수 있습니다. 수량을 정해 만들거나 재료가 되는 만큼 모두 만들 수 있습니다.
-- 추가: 마법부여할 아이템을 가방과 착용 장비에서 골라 바로 부여할 수 있습니다.
-- 전문 기술이 닫혀 있으면 첫 클릭으로 열리고, 한 번 더 누르면 제작합니다.
-- 수정: 원거리 획득기 설계도를 팔지 않는 상점이 획득처로 나오던 문제. 이제 획득처 미확인으로 표시합니다.
-- 수정: 전투 중에 창을 닫으면 게임의 차단 메시지가 뜨던 문제. 전투 중에는 애드온 창만 닫히고 게임의 전문 기술 창은 남습니다.
-- 게임에서 새로 확인한 데이터(전문기술 도안 정보)를 반영했습니다.
+- 수정: 경매장을 이용할 수 없는 셀프파운드 캐릭터에게는 경매장 시세와 '경매장에서 사기' 안내를 보여주지 않습니다. 숙련 올리기, 상인의 호의, 다크문 축제 안내가 상점 구매와 직접 구하기 기준으로 바뀝니다.
+- 개선: 긴 안내 문구가 여러 줄로 나옵니다.
 
 ### English
-- Added: craft right from the addon window. Set a number, or make as many as your reagents allow.
-- Added: pick the item to enchant from your bags or equipped gear and enchant it directly.
-- If the profession is closed, the first click opens it and the next click crafts.
-- Fixed: Schematic: Loot-A-Rang listed shops that do not sell it. Its source is now shown as not confirmed.
-- Fixed: closing the window in combat showed a blocked action message. In combat only the addon window closes and the game's profession window stays open.
-- Added newly confirmed data from the game (profession recipe data).
+- Fixed: Self-Found characters, who cannot use the auction house, no longer see auction prices or advice to buy there. The leveling, Merchant's Favor and Darkmoon Faire guides use vendors, gathering and crafting instead.
+- Improved: long hints now wrap.
