@@ -595,6 +595,7 @@ end
 Prices.Community = readCommunityPrice
 
 function Prices.Auction(item, currentMarketOnly, market)
+    if ns.NoAuctions and ns.NoAuctions() then return nil end
     local best, at, from, stock
     local marketID = market or marketKey()
     local function offer(u, t, src, quantity)
@@ -658,6 +659,7 @@ function Prices.Unit(item, currentMarketOnly, market)
 end
 
 function Prices.Status()
+    if ns.NoAuctions and ns.NoAuctions() then return nil end
     local at, src = 0, nil
     local tdb = _G.BayzUI_TooltipDB
     if type(tdb) == "table" and tonumber(tdb.auctionLastScan) and tonumber(tdb.auctionLastScan) > at then
@@ -1208,6 +1210,10 @@ end
 
 function ns.SendMissingToAuctionCart(missingItems)
     local L = ns.L or {}
+    if ns.NoAuctions and ns.NoAuctions() then
+        if print then print(CHAT_PREFIX .. tostring(L.ahSearchClosed)) end
+        return false, "self_found"
+    end
     local bagsAPI = _G.BayzUI_BagsAPI
     if type(bagsAPI) ~= "table" or type(bagsAPI.AddToAuctionCart) ~= "function" then
         local msg = L.auctionCartNoBags or "BayzUI - Bags is not loaded; cannot add items to the auction cart."

@@ -1400,7 +1400,7 @@ function Panel.Draw()
             frame.priceChip:SetBackdropBorderColor(0.337, 0.784, 0.588, 0.85)
         else
             frame.priceChip.label:SetText("|cffEA837E" .. T("chipNoPrice") .. "|r")
-            frame.priceChip._tip = T("priceNone")
+            frame.priceChip._tip = ns.NoAuctions() and ns.L.ahSearchClosed or T("priceNone")
             frame.priceChip:SetBackdropBorderColor(0.878, 0.388, 0.361, 0.85)
         end
         ns.UIKit:FitFontString(frame.priceChip.label, frame.priceChip:GetWidth() - 8, 1)

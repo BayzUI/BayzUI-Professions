@@ -13,6 +13,7 @@ function Plan.BuyoutCost(listings, quantity)
 end
 
 local function communityFallbackPrice(id)
+    if ns.NoAuctions and ns.NoAuctions() then return nil end
     local share = _G.BayzUI_Share
     if type(share) ~= "table" or type(share.GetCommunityPrice) ~= "function" then return nil end
     local ok, a, b = pcall(share.GetCommunityPrice, id)

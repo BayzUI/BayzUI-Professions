@@ -23,6 +23,7 @@ local function number(value)
 end
 
 function Auctions.GetSnapshot()
+    if ns.NoAuctions and ns.NoAuctions() then return nil end
     return ns.DB and ns.DB.darkmoonMarket and ns.DB.darkmoonMarket[Prices.MarketKey()]
 end
 

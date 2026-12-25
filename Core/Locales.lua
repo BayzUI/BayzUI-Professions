@@ -753,9 +753,23 @@ ns.LANG_ALIASES = LANG_ALIASES
 ns.ApplyLanguage = LocaleRegistry.commitLanguage
 ns.InitDB = LocaleRegistry.bootstrapDB
 
+-- Self-Found characters cannot use the auction house: the same texts without the advice to buy there.
+local SELF_FOUND_TEXT = {
+    favorNoPrice = true, favorTipHow = true, currencyFavor1 = true, currencyFavorRoutes = true, currencyFavorGoalRoutes = true,
+    currencyFavorPriceNote = true, currencyFaire2 = true, currencyFairePlanUnpriced = true, profitNoPrices = true, ahSearchClosed = true,
+}
+function ns.NoAuctions()
+    local info = rawget(_G, "C_PlayerInfo")
+    if type(info) ~= "table" or type(info.IsSelfFoundActive) ~= "function" then return false end
+    local ok, active = pcall(info.IsSelfFoundActive)
+    if not ok or (type(issecretvalue) == "function" and issecretvalue(active)) then return false end
+    return active == true
+end
+
 ns.L = setmetatable({}, {
     __index = function(_, entryKey)
         local active = ns.L_ACTIVE or L_EN
+        if SELF_FOUND_TEXT[entryKey] and ns.NoAuctions() then entryKey = entryKey .. "SF" end
         return active[entryKey] or L_EN[entryKey]
     end,
 })
@@ -1937,6 +1951,106 @@ local cockpitAndActionText = {
         "Показывает зелёную галочку (уже изучено) или золотую звезду (можно изучить сейчас) прямо на значках у торговцев и на аукционе.",
         "直接在商人与拍卖行物品图标上显示绿色勾选（已学会）或金色星标（当前可学）。",
         "直接在商人與拍賣場物品圖示上顯示綠色勾選（已學會）或金色星標（目前可學）。",
+    },
+    favorNoPriceSF = {
+        "no price (Self-Found cannot use the auction house)",
+        "시세 없음 (셀프파운드는 경매장 이용 불가)",
+        "kein Preis (Self-Found ohne Auktionshaus)",
+        "pas de prix (hôtel des ventes interdit en Self-Found)",
+        "sin precio (Self-Found no puede usar la subasta)",
+        "нет цены (Self-Found: аукцион недоступен)",
+        "无价格（Self-Found 无法使用拍卖行）",
+        "無價格（Self-Found 無法使用拍賣場）",
+    },
+    favorTipHowSF = {
+        "Find a waylaid crate and fill it with one bundle you gathered or made: it becomes a sealed crate. Hand it to %s for Merchant's Favor.",
+        "잘못 놓인 보급품을 찾아 직접 모은 재료 묶음 하나로 채우면 봉인된 상자가 됩니다. %s에게 반납하면 상인의 호의를 받습니다.",
+        "Finde eine verlegte Kiste und fülle sie mit einem selbst besorgten Bündel: sie wird versiegelt. Gib sie %s für Gunst der Händler.",
+        "Trouvez une caisse égarée et remplissez-la d'un lot récolté ou fabriqué : elle devient scellée. Remettez-la à %s contre de la Faveur marchande.",
+        "Encuentra una caja extraviada y llénala con un lote propio: queda sellada. Entrégala a %s por Favor mercantil.",
+        "Найдите потерянный ящик и заполните его одним набором, добытым самостоятельно: он станет запечатанным. Сдайте его %s за расположение торговцев.",
+        "找到一个遗失的补给箱，用自己收集的一组材料装满后变成密封的箱子。交给%s换取商人的青睐。",
+        "找到一個遺失的補給箱，用自己收集的一組材料裝滿後變成密封的箱子。交給%s換取商人的青睞。",
+    },
+    currencyFavor1SF = {
+        "Loot crates from mobs or chests while exploring, including dungeons.",
+        "필드·던전 몬스터와 보물 상자에서 얻으세요.",
+        "Erbeute Kisten von Gegnern oder aus Truhen, auch in Dungeons.",
+        "Obtenez des caisses sur les monstres ou dans les coffres, donjons compris.",
+        "Consigue cajas de enemigos o cofres, también en mazmorras.",
+        "Добывайте ящики с монстров и из сундуков, в том числе в подземельях.",
+        "从野外和地下城的怪物或宝箱中获取箱子。",
+        "從野外和地城的怪物或寶箱中取得箱子。",
+    },
+    currencyFavorRoutesSF = {
+        "Crates and Favor",
+        "상자별 호의",
+        "Kisten und Gunst",
+        "Caisses et Faveur",
+        "Cajas y Favor",
+        "Ящики и расположение",
+        "箱子与青睐",
+        "箱子與青睞",
+    },
+    currencyFavorGoalRoutesSF = {
+        "Crates and Favor · %d more needed",
+        "상자별 호의 · 부족한 호의 %d",
+        "Kisten und Gunst · noch %d nötig",
+        "Caisses et Faveur · encore %d",
+        "Cajas y Favor · faltan %d",
+        "Ящики и расположение · нужно ещё %d",
+        "箱子与青睐 · 还需 %d",
+        "箱子與青睞 · 還需 %d",
+    },
+    currencyFavorPriceNoteSF = {
+        "Self-Found cannot use the auction house, so no prices are shown. Hover the icon for all bundles.\nBase Favor (white/green) · Apprentice 5/10 · Journeyman 10/20 · Expert 15/30 · Artisan 20/40",
+        "셀프파운드는 경매장을 이용할 수 없어 시세를 표시하지 않습니다. 상자 아이콘에 마우스를 올리면 묶음별 재료를 볼 수 있어요.\n기본 호의 (흰색/녹색) · 초급 5/10 · 수습 10/20 · 숙련 15/30 · 전문 20/40",
+        "Ohne Auktionshaus werden keine Preise gezeigt. Zeige auf das Symbol für alle Bündel.\nGrundgunst (weiß/grün) · 5/10 · 10/20 · 15/30 · 20/40",
+        "Sans hôtel des ventes, aucun prix n'est affiché. Survolez l'icône pour voir les lots.\nFaveur de base (blanc/vert) · 5/10 · 10/20 · 15/30 · 20/40",
+        "Sin subasta no se muestran precios. Pasa el cursor por el icono para ver los lotes.\nFavor base (blanco/verde) · 5/10 · 10/20 · 15/30 · 20/40",
+        "Аукцион недоступен, поэтому цены не показаны. Наведите на значок, чтобы увидеть наборы.\nБазовое расположение (белый/зелёный) · 5/10 · 10/20 · 15/30 · 20/40",
+        "无法使用拍卖行，因此不显示价格。鼠标指向图标可查看所有材料组合。\n基础青睐（白/绿）· 5/10 · 10/20 · 15/30 · 20/40",
+        "無法使用拍賣場，因此不顯示價格。滑鼠指向圖示可查看所有材料組合。\n基礎青睞（白/綠）· 5/10 · 10/20 · 15/30 · 20/40",
+    },
+    currencyFaire2SF = {
+        "Loot or craft the materials below and bring full bundles to the listed NPC during the Faire. Higher tiers give more tickets.",
+        "아래 재료를 사냥·제작으로 모아 축제 기간에 해당 NPC에게 반납하세요. 단계별로 1·4·8·12·20장을 받습니다.",
+        "Erbeute oder stelle die Materialien her und bringe volle Bündel während des Jahrmarkts zum genannten NPC.",
+        "Récoltez ou fabriquez les composants et apportez des lots complets au PNJ indiqué pendant la foire.",
+        "Consigue o fabrica los materiales y lleva lotes completos al PNJ indicado durante la feria.",
+        "Добудьте или изготовьте материалы и сдайте полные наборы указанному NPC во время ярмарки.",
+        "通过拾取或制作收集以下材料，在马戏团期间将整组交给对应NPC。",
+        "透過拾取或製作收集以下材料，在馬戲團期間將整組交給對應NPC。",
+    },
+    currencyFairePlanUnpricedSF = {
+        "%d items have no price. Self-Found cannot buy them at the auction house, so gather or craft them.",
+        "시세 없는 품목 %d종 · 셀프파운드는 경매장에서 살 수 없으니 직접 모으거나 제작하세요.",
+        "%d Gegenstände ohne Preis: ohne Auktionshaus selbst sammeln oder herstellen.",
+        "%d objets sans prix : à récolter ou fabriquer, faute d'hôtel des ventes.",
+        "%d objetos sin precio: consíguelos o fabrícalos, sin subasta.",
+        "Без цены: %d. Аукцион недоступен, добудьте или изготовьте сами.",
+        "%d 种物品无价格：无法使用拍卖行，请自行收集或制作。",
+        "%d 種物品無價格：無法使用拍賣場，請自行收集或製作。",
+    },
+    profitNoPricesSF = {
+        "Self-Found cannot use the auction house, so there is no profit to compare.",
+        "셀프파운드는 경매장을 이용할 수 없어 비교할 수익이 없습니다.",
+        "Ohne Auktionshaus gibt es keinen Gewinn zu vergleichen.",
+        "Sans hôtel des ventes, aucun profit à comparer.",
+        "Sin subasta no hay beneficio que comparar.",
+        "Аукцион недоступен, сравнивать прибыль не с чем.",
+        "无法使用拍卖行，因此没有可比较的利润。",
+        "無法使用拍賣場，因此沒有可比較的利潤。",
+    },
+    ahSearchClosedSF = {
+        "Self-Found characters cannot use the auction house.",
+        "셀프파운드 캐릭터는 경매장을 이용할 수 없습니다.",
+        "Self-Found-Charaktere können das Auktionshaus nicht nutzen.",
+        "Les personnages Self-Found n'ont pas accès à l'hôtel des ventes.",
+        "Los personajes Self-Found no pueden usar la casa de subastas.",
+        "Персонажи Self-Found не могут пользоваться аукционом.",
+        "Self-Found 角色无法使用拍卖行。",
+        "Self-Found 角色無法使用拍賣場。",
     },
     optAltCooldowns = {
         "Notify on login when alt profession cooldowns are ready",

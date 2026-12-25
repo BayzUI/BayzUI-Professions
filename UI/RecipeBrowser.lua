@@ -1080,7 +1080,7 @@ function RecipeBrowserWindow.showFavorTooltip(owner, need)
 
     local plan = F.Plan(need)
     local left = plan and plan.left
-    GameTooltip:AddLine((left and left > 0) and L.favorSortNeed:format(left) or L.favorSortPer, 0.514, 0.596, 0.651)
+    GameTooltip:AddLine((left and left > 0) and L.favorSortNeed:format(left) or L.favorSortPer, 0.514, 0.596, 0.651, true)
     local shown = 0
     for _, route in ipairs(plan and plan.routes or {}) do
         if shown >= 14 then break end
@@ -1590,7 +1590,9 @@ do
             craftText = craftText or L.currencyFaireMaterialsShort
         end
         local text = L.currencyFaireBuyPerTicket:format(buyText or L.currencyNoPrice)
-        if craftText then text = L.currencyFaireCraftPerTicket:format(craftText) .. "\n" .. text end
+        if ns.NoAuctions() then
+            text = craftText and L.currencyFaireCraftPerTicket:format(craftText) or L.currencyNoPrice
+        elseif craftText then text = L.currencyFaireCraftPerTicket:format(craftText) .. "\n" .. text end
         return { text = text,
             cost = math.min(bought or math.huge, craftCost or math.huge) / tickets, stock = stock, craft = craft }
     end
