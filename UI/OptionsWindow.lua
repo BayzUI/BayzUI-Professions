@@ -267,7 +267,7 @@ local function ensureWindow()
                                     ns.DB.tabPos = "left"
                                     ns.DB.standalonePos = nil
                                     ns.DB.settingsPoint = nil
-                                    ns.DB.iconSize = 30
+                                    ns.DB.iconSize = ns.DB.firstLayout and 32 or 30
                                     ns.DB.reagentTooltip = true
                                     ns.DB.craftCostTooltip = true
                                     ns.DB.vendorAhBadges = true
@@ -356,8 +356,10 @@ SlashCmdList.BAYZUIPROFESSIONS = function(msg)
     msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if msg == "reset" then
         local keepKnown = ns.DB and ns.DB.known
+        local first = ns.DB and ns.DB.firstLayout
         BayzUI_ProfessionsDB = nil
         bootstrapDB()
+        if not first then ns.DB.firstLayout, ns.DB.iconSize = nil, nil end
         if keepKnown then ns.DB.known = keepKnown end
         positionProfessionSideTabs()
         ns.RefreshTexts()

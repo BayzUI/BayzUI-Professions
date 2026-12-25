@@ -730,7 +730,7 @@ function LocaleRegistry.bootstrapDB()
         if type(BayzUI_ProfessionsDB) == "table" then
             BayzUI_ProfessionsDB = BayzUI_ProfessionsDB
         else
-            BayzUI_ProfessionsDB = {}
+            BayzUI_ProfessionsDB = { firstLayout = 1, iconSize = 32 }
         end
     end
     BayzUI_ProfessionsDB = BayzUI_ProfessionsDB
