@@ -1,9 +1,9 @@
-# v1.0.5
+# v1.0.6
 
 ### 한국어
-- 수정: 경매장을 이용할 수 없는 셀프파운드 캐릭터에게는 경매장 시세와 '경매장에서 사기' 안내를 보여주지 않습니다. 숙련 올리기, 상인의 호의, 다크문 축제 안내가 상점 구매와 직접 구하기 기준으로 바뀝니다.
-- 개선: 긴 안내 문구가 여러 줄로 나옵니다.
+- 변경: 처음 설치하면 전문 기술 탭 아이콘이 조금 더 크게(32) 시작합니다.
+- 이미 쓰고 계신 분의 위치와 설정은 바뀌지 않습니다.
 
 ### English
-- Fixed: Self-Found characters, who cannot use the auction house, no longer see auction prices or advice to buy there. The leveling, Merchant's Favor and Darkmoon Faire guides use vendors, gathering and crafting instead.
-- Improved: long hints now wrap.
+- Changed: on a first install, the profession tab icons start slightly larger (32).
+- If you already use this addon, your places and settings stay as they are.
