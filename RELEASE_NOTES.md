@@ -1,9 +1,7 @@
-# v1.0.6
+# v1.0.7
 
 ### 한국어
-- 변경: 처음 설치하면 전문 기술 탭 아이콘이 조금 더 크게(32) 시작합니다.
-- 이미 쓰고 계신 분의 위치와 설정은 바뀌지 않습니다.
+- 수정: 게임이 숨긴 값을 확인할 때 오류가 날 수 있던 곳을 고쳤습니다.
 
 ### English
-- Changed: on a first install, the profession tab icons start slightly larger (32).
-- If you already use this addon, your places and settings stay as they are.
+- Fixed: places that could raise an error when checking a value the game keeps hidden.
