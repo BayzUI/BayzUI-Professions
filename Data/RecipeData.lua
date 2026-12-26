@@ -191,6 +191,7 @@ D[171] = { slug="alchemy", cats={{2450,"비약","Elixirs"},{2449,"물약","Potio
 {1293560,274274,2451,300,320,325,330,1,1,"inv_potionc_1","자연의 공격성 영약","Flask of Natural Aggression",{{248822,1},{248821,18},{13465,6},{18256,1}},"","","조제법 · 퀘스트 · 아이사라 나이트메도우 (하이잘 산 71, 51.2) · 하이잘의 수호자","Recipe · quest · Aisarra Nightmeadow (Mount Hyjal 71, 51.2) · Defenders of Hyjal",{},{},274278},
 {1293561,274275,2451,300,320,325,330,1,1,"inv_potionc_3","자연의 정밀함 영약","Flask of Natural Precision",{{248822,1},{248823,12},{13463,9},{18256,1}},"","","조제법 · 퀘스트 · 아이사라 나이트메도우 (하이잘 산 71, 51.2) · 하이잘의 수호자","Recipe · quest · Aisarra Nightmeadow (Mount Hyjal 71, 51.2) · Defenders of Hyjal",{},{},274279},
 {1293562,274276,2451,300,320,325,330,1,1,"inv_potionc_4","자연의 신속함 영약","Flask of Natural Swiftness",{{248822,1},{248823,18},{13467,6},{18256,1}},"","","조제법 · 퀘스트 · 아이사라 나이트메도우 (하이잘 산 71, 51.2) · 하이잘의 수호자","Recipe · quest · Aisarra Nightmeadow (Mount Hyjal 71, 51.2) · Defenders of Hyjal",{},{},274280},
+{1277779,266144,2448,300,315,315,315,1,1,"","축복받은 달샘 물","Blessed Moonwell Water",{{266138,1},{13468,12},{13463,32}},"","","조제법 · 얻는 곳 미확인","Recipe · source not known yet"},
 }}
 D[164] = { slug="blacksmithing", cats={{2463,"사슬 가슴보호대","Mail Chestguards"},{2476,"판금 장화","Plate Boots"},{2473,"판금 건틀릿","Plate Gauntlets"},{2465,"사슬 건틀릿","Mail Gauntlets"},{2467,"사슬 다리보호대","Mail Legguards"},{2475,"판금 다리보호대","Plate Legguards"},{2468,"사슬 장화","Mail Boots"},{2470,"판금 견갑","Plate Pauldrons"},{2471,"판금 가슴보호대","Plate Chestguards"},{2461,"사슬 보호모","Mail Helmets"},{2466,"사슬 허리띠","Mail Belts"},{2469,"판금 보호모","Plate Helmets"},{2484,"한손 둔기류","One-Handed Maces"},{2474,"판금 허리띠","Plate Belts"},{2485,"한손 도검류","One-Handed Swords"},{2462,"사슬 견갑","Mail Pauldrons"},{2477,"양손 도끼류","Two-Handed Axes"},{2482,"단검류","Daggers"},{2460,"무기 돌","Weapon Stones"},{2478,"양손 둔기류","Two-Handed Maces"},{2481,"한손 도끼류","One-Handed Axes"},{2472,"판금 손목보호구","Plate Bracers"},{2464,"사슬 손목보호구","Mail Bracers"},{2480,"양손 도검류","Two-Handed Swords"},{2487,"기타","Miscellaneous"},{2459,"재료","Reagents"},{2479,"장창류","Polearms"},{2483,"장착 무기류","Fist Weapons"},{2488,"비활성 마법막대","Inert Enchanting Rods"},{2489,"캠핑","Camping"},{2770,"투척 무기","Thrown"},{2486,"방패","Shields"}}, recipes={
 {1245287,6217,2488,1,10,13,15,3,1,"inv_misc_flute_01","구리마법막대","Copper Rod",{{2840,1}},"","","기본 제조법","Known from the start",{162}},
@@ -634,6 +635,7 @@ D[164] = { slug="blacksmithing", cats={{2463,"사슬 가슴보호대","Mail Ches
 {16986,12795,2483,300,325,338,350,2,1,"inv_weapon_shortblade_27","피의 갈퀴발톱","Blood Talon",{{12655,10},{12360,10},{12662,8},{7910,10},{12644,2}},"","","교관","Trainer",{162}},
 {16987,12802,2479,300,325,338,350,2,1,"inv_spear_08","검은창","Darkspear",{{12655,20},{12804,20},{12364,2},{12800,2},{12644,2}},"","","교관","Trainer",{162}},
 {21161,17193,2478,300,325,338,350,0,1,"inv_hammer_unique_sulfuras","설퍼론 망치","Sulfuron Hammer",{{17203,8},{11371,20},{12360,50},{7078,25},{11382,10},{17011,10},{17010,10}},"","","도면 · 퀘스트 「대장조합 계약서」","Plans · quest “A Binding Contract”",{162}},
+{1277780,266145,2459,300,315,315,315,1,1,"","검은무쇠 화로","Dark Iron Brazier",{{266139,1},{12360,12},{11371,8}},"","","도면 · 얻는 곳 미확인","Plans · source not known yet"},
 }}
 D[333] = { slug="enchanting", cats={{2496,"팔보호구 마법부여","Bracer Enchants"},{2497,"장갑 마법부여","Glove Enchants"},{2502,"무기 마법부여","Weapon Enchants"},{2495,"가슴 마법부여","Chest Enchants"},{2506,"망토 마법부여","Cloak Enchants"},{2501,"양손 무기 마법부여","Two-Handed Weapon Enchants"},{2509,"유물","Relics"},{2503,"방패 마법부여","Shield Enchants"},{2500,"장화 마법부여","Boots Enchants"},{2512,"마법봉류","Wands"},{2492,"마술사 오일","Wizard Oils"},{2491,"룬문자 마법막대","Runed Enchanting Rods"},{2505,"아뮬렛 마법부여","Amulet Enchants"},{2510,"수집품","Curios"},{2511,"지팡이류","Staves"},{2513,"보조 장비","Off-Hands"},{2514,"캠핑","Camping"},{2490,"재료","Reagents"},{2504,"보조 장비 마법부여","Off-Hand Enchants"}}, recipes={
 {7421,6218,2491,1,5,8,10,2,1,"inv_staff_goldfeathered_01","룬문자 구리마법막대","Runed Copper Rod",{{6217,1},{247786,1}},"","","기본 제조법","Known from the start"},
@@ -861,6 +863,7 @@ D[333] = { slug="enchanting", cats={{2496,"팔보호구 마법부여","Bracer En
 {1249128,220606,2509,300,320,340,360,49,1,"inv_relics_idolofferocity","꿈의 우상","Idol of the Dream",{{14344,2},{16203,4},{16204,6},{249431,4},{249430,2},{249409,2},{11291,4}},"","","@A 주문식 · 알린시아 (붉은마루 산맥 11.2, 71.5) 판매 · 상인의 호의 240, 우호적\n@H 주문식 · 베네리스 (불모의 땅 49.6, 29.8) 판매 · 상인의 호의 240, 우호적","@A Formula · sold by Alynsia (Redridge Mountains 11.2, 71.5) · Merchant's Favor 240, Honored\n@H Formula · sold by Beneris (The Barrens 49.6, 29.8) · Merchant's Favor 240, Honored",{377}},
 {1249152,228175,2509,300,320,340,360,49,1,"inv_relics_libramofhope","신성한 기민함의 성서","Libram of Holy Alacrity",{{14344,4},{16203,3},{16204,4},{249431,4},{249430,2},{249409,2},{10308,4}},"","","@A 주문식 · 알린시아 (붉은마루 산맥 11.2, 71.5) 판매 · 상인의 호의 240, 우호적\n@H 주문식 · 베네리스 (불모의 땅 49.6, 29.8) 판매 · 상인의 호의 240, 우호적","@A Formula · sold by Alynsia (Redridge Mountains 11.2, 71.5) · Merchant's Favor 240, Honored\n@H Formula · sold by Beneris (The Barrens 49.6, 29.8) · Merchant's Favor 240, Honored",{377}},
 {1249154,228176,2509,300,320,340,360,49,1,"inv_relics_totemofrebirth","천둥의 토템","Totem of Thunder",{{14344,1},{16203,8},{16204,10},{249431,4},{249430,2},{249409,2},{11291,4}},"","","@A 주문식 · 알린시아 (붉은마루 산맥 11.2, 71.5) 판매 · 상인의 호의 240, 우호적\n@H 주문식 · 베네리스 (불모의 땅 49.6, 29.8) 판매 · 상인의 호의 240, 우호적","@A Formula · sold by Alynsia (Redridge Mountains 11.2, 71.5) · Merchant's Favor 240, Honored\n@H Formula · sold by Beneris (The Barrens 49.6, 29.8) · Merchant's Favor 240, Honored",{377}},
+{1277781,266146,2490,300,315,315,315,1,1,"","위습불빛 등불","Wisplight Lantern",{{266140,1},{20725,12},{16203,8}},"","","주문식 · 얻는 곳 미확인","Formula · source not known yet"},
 }}
 D[202] = { slug="engineering", cats={{2516,"폭발물","Explosives"},{2515,"부품","Parts"},{2517,"폭죽","Fireworks"},{2520,"장치","Gadgets"},{2519,"기계 장치","Devices"},{2522,"천 머리보호구","Cloth Headgear"},{2526,"원거리 무기","Ranged Weapons"},{2518,"소비용품 장치","Consumable Devices"},{2521,"소환수 및 수호자","Pets and Guardians"},{2528,"탄약","Ammunition"},{2527,"조준경","Scopes"},{2529,"캠핑","Camping"},{2523,"가죽 머리보호구","Leather Headgear"},{2524,"사슬 머리보호구","Mail Headgear"},{2525,"판금 머리보호구","Plate Headgear"}}, recipes={
 {1230656,279950,2529,20,20,20,20,3,1,"inv_misc_enggizmos_13","재료 로봇","Reagent Bot",{{4359,1},{4361,1}},"","","교관","Trainer"},
@@ -1110,6 +1113,7 @@ D[202] = { slug="engineering", cats={{2516,"폭발물","Explosives"},{2515,"부�
 {1266941,260828,2518,300,320,330,340,1,1,"inv_gizmo_rocketbootextreme","안전-제일 니트로 추진기","SAF-T Nitro Boosts",{{238787,1},{260813,2}},"","","","",{14,15}},
 {1266942,260829,2518,300,320,330,340,1,1,"inv_misc_magnet","초보자용 전자기 변위기","EZ-Thro Magnetic Displacer",{{238788,1},{260815,1}},"","","","",{14,15}},
 {1266943,260830,2518,300,320,330,340,1,1,"inv_misc_enggizmos_16","안전-제일 순간이동기","SAF-T Teleport",{{238786,1},{260813,2}},"","","","",{14,15}},
+{1277782,266147,2515,300,315,315,315,1,1,"","달바라기 렌즈","Moongazer's Lens",{{266141,1},{16006,12},{16000,4},{7191,5}},"","","설계도 · 얻는 곳 미확인","Schematic · source not known yet"},
 }}
 D[165] = { slug="leatherworking", cats={{2557,"가죽 건틀릿","Leather Gauntlets"},{2555,"가죽 가슴보호대","Leather Chestguards"},{2560,"가죽 장화","Leather Boots"},{2558,"가죽 허리띠","Leather Belts"},{2559,"가죽 다리보호대","Leather Legguards"},{2553,"가죽 보호모","Leather Helmets"},{2554,"가죽 견갑","Leather Pauldrons"},{2556,"가죽 손목보호구","Leather Bracers"},{2565,"사슬 건틀릿","Mail Gauntlets"},{2568,"사슬 장화","Mail Boots"},{2563,"사슬 가슴보호대","Mail Chestguards"},{2552,"망토","Cloaks"},{2562,"사슬 견갑","Mail Pauldrons"},{2569,"방어구 키트","Armor Kits"},{2564,"사슬 손목보호구","Mail Bracers"},{2567,"사슬 다리보호대","Mail Legguards"},{2550,"재료","Reagents"},{2566,"사슬 허리띠","Mail Belts"},{2561,"사슬 보호모","Mail Helmets"},{2574,"캠핑","Camping"},{2570,"화살통","Quivers"},{2571,"탄환 주머니","Ammo Pouches"},{2551,"가방","Bags"},{2599,"기타","Miscellaneous"}}, recipes={
 {1229432,279978,2574,20,20,20,20,3,1,"inv_misc_leatherscrap_01","캠핑 텐트","Camp Tent",{{2318,5}},"","","교관","Trainer"},
@@ -1625,6 +1629,7 @@ D[165] = { slug="leatherworking", cats={{2557,"가죽 건틀릿","Leather Gauntl
 {1255014,252484,2555,300,320,330,340,1,1,"inv_chest_fur","나무구렁 튜닉","Timbermaw Tunic",{{12810,6},{12804,20},{12803,20},{249429,10},{15407,4},{14341,10},{248825,20}},"","","도안 · 검은아귀 요새 드랍","Pattern · drops in Blackmaw Hold"},
 {1255015,252483,2555,300,320,330,340,1,1,"inv_chest_leather_08","여명의 갑옷","Dawn Armor",{{12810,6},{12809,10},{7080,20},{249429,10},{15407,4},{14341,10},{248825,20}},"","","도안 · 페랄라스 드랍","Pattern · drops in Feralas"},
 {1255016,252561,2553,300,320,330,340,1,1,"inv_helmet_32","살아있는 왕관","Living Crown",{{8170,20},{12803,20},{7080,20},{249429,10},{15407,4},{14341,10},{248825,20}},"","","도안 · 혈투의 전장 드랍","Pattern · drops in Dire Maul"},
+{1277783,266149,2550,300,315,315,315,1,1,"","영광의 북","Drums of Glory",{{266142,1},{15407,12},{8170,48}},"","","도안 · 얻는 곳 미확인","Pattern · source not known yet"},
 }}
 D[197] = { slug="tailoring", cats={{2583,"로브 및 조끼","Robes and Vests"},{2585,"장갑","Gloves"},{2588,"신발","Shoes"},{2587,"다리보호구","Leggings"},{2586,"허리띠","Belts"},{2581,"두건","Hoods"},{2582,"어깨덮개","Spaulders"},{2589,"셔츠","Shirts"},{2580,"망토","Cloaks"},{2579,"특수 가방","Specialty Bags"},{2584,"손목보호구","Bracers"},{2578,"가방","Bags"},{2590,"특별한 날의 의상","Dressed for the Occasion"},{2576,"재료","Reagents"},{2591,"캠핑","Camping"},{2600,"기타","Miscellaneous"}}, recipes={
 {1229504,279972,2591,20,20,20,20,3,1,"inv_banner_03","진영 깃발","Faction Banner",{{2996,1},{2320,1}},"","","교관","Trainer"},
@@ -2044,6 +2049,7 @@ D[197] = { slug="tailoring", cats={{2583,"로브 및 조끼","Robes and Vests"},
 {1292979,273942,2582,300,320,325,330,37,1,"inv_shoulder_cloth_raidwarlockhyjalc60_d_01","악마심장 어깨갑옷","Demonheart Spaulders",{{274030,3},{14342,2},{14048,16},{14341,8}},"","","도안 · 아이사라 나이트메도우 (하이잘 산 71, 51.2) 판매 · 유연한 자연의 정수 ×6","Pattern · sold by Aisarra Nightmeadow (Mount Hyjal 71, 51.2) · Malleable Essence of Nature ×6"},
 {1292980,273943,2588,300,320,325,330,37,1,"inv_boot_cloth_raidwarlockhyjalc60_d_01","악마심장 장화","Demonheart Boots",{{274030,3},{14342,2},{14048,16},{14341,8}},"","","도안 · 아이사라 나이트메도우 (하이잘 산 71, 51.2) 판매 · 유연한 자연의 정수 ×6","Pattern · sold by Aisarra Nightmeadow (Mount Hyjal 71, 51.2) · Malleable Essence of Nature ×6"},
 {22759,18263,2584,300,320,335,350,0,1,"inv_bracer_09","화염핵 손목띠","Flarecore Wraps",{{14342,6},{17010,8},{7078,2},{12810,6},{14341,4}},"","","도안 · 화산 심장부 드랍","Pattern · drops in Molten Core"},
+{1277784,266150,2576,300,315,315,315,1,1,"","별의 수의","Shroud of Stars",{{266143,1},{14342,12},{14048,32}},"","","도안 · 얻는 곳 미확인","Pattern · source not known yet"},
 }}
 D[186] = { slug="mining", cats={{2575,"제련된 주괴","Smelted Bars"},{2717,"캠핑","Camping"}}, recipes={
 {1230161,279960,2717,20,20,20,20,3,1,"inv_misc_rune_06","자철석","Lodestone",{{2835,1},{2840,1}},"","","교관","Trainer"},
@@ -2788,6 +2794,12 @@ N[16207]={"룬문자 아케이나이트 마법막대","Runed Arcanite Rod"}
 N[6219]={"만능 스패너","Arclight Spanner"}
 N[10498]={"자동회전 초정밀조율기","Gyromatic Micro-Adjustor"}
 N[4471]={"부싯돌과 불쏘시개","Flint and Tinder"}
+N[266138]={"특이한 버섯","Peculiar Fungus"}
+N[266139]={"인센디우스의 격노","Incendius' Fury"}
+N[266140]={"스칼로맨스 의식의 양초","Scholomance Ritual Candle"}
+N[266141]={"찬란한 마력의 수정","Radiant Power Crystal"}
+N[266142]={"괴수의 이글거리는 가죽","Smoldering Hide of the Beast"}
+N[266143]={"사술 옷감","Hexxed Cloth"}
 local T = ns.Tools
 T[12]={"현자의 돌","Philosopher's Stone",{9149,13503}}
 T[162]={"대장장이 망치","Blacksmith Hammer",{5956,260811,285280,285281}}

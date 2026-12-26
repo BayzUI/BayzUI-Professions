@@ -15,6 +15,7 @@ local RESTED_PER_SEC_OUT = RESTED_PER_SEC_INN * 0.25
 local KNOWN_CD_SPELLS = {
     { id = 18560, ko = "달빛옷감",       en = "Mooncloth" },
     { id = 17187, ko = "변환: 아케이나이트", en = "Transmute: Arcanite" },
+    { id = 1317279, ko = "변환: 군단석", en = "Transmute: Legionite" },
     { id = 11479, ko = "변환: 철 → 금",   en = "Transmute: Iron to Gold" },
     { id = 11480, ko = "변환: 미스릴 → 진은", en = "Transmute: Mithril to Truesilver" },
     { id = 17559, ko = "변환: 대기 → 불", en = "Transmute: Air to Fire" },
