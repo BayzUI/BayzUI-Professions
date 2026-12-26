@@ -11,7 +11,7 @@ local function isSecret(v)
 end
 
 local function plainStr(v)
-    if type(v) ~= "string" or v == "" or isSecret(v) then return nil end
+    if type(v) ~= "string" or isSecret(v) or v == "" then return nil end
     return v
 end
 

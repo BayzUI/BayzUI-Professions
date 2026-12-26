@@ -20,7 +20,7 @@ local SUBCLASS_SKILL = { [1] = 165, [2] = 197, [3] = 202, [4] = 164, [5] = 185, 
 local function isSecret(v) return issecretvalue and issecretvalue(v) or false end
 
 local function plainText(value)
-    if type(value) ~= "string" or value == "" or isSecret(value) then return nil end
+    if type(value) ~= "string" or isSecret(value) or value == "" then return nil end
     return value
 end
 local function serverOf(guid)
@@ -66,7 +66,7 @@ local playerKey
 function RecipeStatus.playerKey()
     if playerKey then return playerKey end
     local name = UnitName and UnitName("player")
-    if type(name) ~= "string" or name == "" or isSecret(name) then return nil end
+    if type(name) ~= "string" or isSecret(name) or name == "" then return nil end
     local realm = RecipeStatus.realmName()
     playerKey = name .. "-" .. realm
 
@@ -125,7 +125,7 @@ function RecipeStatus.myRecord()
 
     if UnitName then
         local _, surname = UnitName("player")
-        if type(surname) == "string" and surname ~= "" and not isSecret(surname) and surname ~= rec.realm then
+        if type(surname) == "string" and not isSecret(surname) and surname ~= "" and surname ~= rec.realm then
             rec.surname = surname
         end
     end
@@ -276,7 +276,7 @@ local function charLabel(rec, key)
     if rec.name and type(rec.surname) == "string" and rec.surname ~= "" then
         local consts = Constants and Constants.CharacterNameSeparatorConsts
         local sep = consts and consts.CHARACTERNAME_SURNAME_SEPARATOR
-        label = rec.name .. ((type(sep) == "string" and sep ~= "" and not isSecret(sep)) and sep or " ") .. rec.surname
+        label = rec.name .. ((type(sep) == "string" and not isSecret(sep) and sep ~= "") and sep or " ") .. rec.surname
     end
     if plainText(rec.realm) and rec.realm ~= RecipeStatus.realmName() then label = label .. "-" .. rec.realm end
     local color = CLASS_COLORS and rec.class and CLASS_COLORS[rec.class]
