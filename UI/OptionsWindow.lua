@@ -350,15 +350,15 @@ function SettingsDialog.registerBlizzardSettings()
             onMain = function() openProfessions() end,
             hint = function()
                 return panelText(ns.ACTIVE_LANG,
-                    "채팅창에 /bzpr (도안 창) 또는 /bzpr config (설정)를 입력해도 열립니다.",
-                    "Type /bzpr (recipes) or /bzpr config (settings) in chat.",
+                    "채팅창에 /bzpr (전문기술 창) 또는 /bzpr config (설정)를 입력해도 열립니다.",
+                    "Type /bzpr (professions) or /bzpr config (settings) in chat.",
                     {
-                        "Du kannst die Einstellungen auch mit /bzpr oder /bzpr config im Chat öffnen.",
-                        "Vous pouvez aussi ouvrir les options en tapant /bzpr ou /bzpr config dans le chat.",
-                        "También puedes abrir las opciones escribiendo /bzpr o /bzpr config en el chat.",
-                        "Настройки также открываются командой /bzpr или /bzpr config в чате.",
-                        "也可以在聊天框输入 /bzpr 或 /bzpr config 打开设置。",
-                        "也可以在聊天框輸入 /bzpr 或 /bzpr config 開啟設定。",
+                        "Gib /bzpr (Berufe) oder /bzpr config (Einstellungen) im Chat ein.",
+                        "Tapez /bzpr (métiers) ou /bzpr config (options) dans le chat.",
+                        "Escribe /bzpr (profesiones) o /bzpr config (opciones) en el chat.",
+                        "Введите в чате /bzpr (профессии) или /bzpr config (настройки).",
+                        "也可以在聊天框输入 /bzpr（专业窗口）或 /bzpr config（设置）打开。",
+                        "也可以在聊天框輸入 /bzpr（專業視窗）或 /bzpr config（設定）開啟。",
                     })
             end,
         })
