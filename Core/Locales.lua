@@ -58,7 +58,7 @@ local L_EN = {
     count = "%d recipes",
     source = "WoW Forever Profession Recipe Guide",
     recipeBook = "Learned from %s", recipeBookUnknown = "Learned from %s · acquisition source unconfirmed",
-    help = "/bzpr (/bzpr) : open window   /bzpr left|bottom|side : tab position   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : reset settings",
+    help = "/bzpr (/bzpr) : open window (same as the game key)   /bzpr list : recipe window   /bzpr left|bottom|side : tab position   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : reset settings",
     posSide = "Tabs moved to the right of the window.",
     posLeft = "Tabs moved to the left of the window.",
     posBottom = "Tabs moved below the window.",
@@ -146,7 +146,7 @@ local L_KO = setmetatable({
     count = "%d개",
     source = "WoW Forever 전문 기술 제조법 도감",
     recipeBook = "%s으로 습득", recipeBookUnknown = "%s으로 습득 · 입수처 미확인",
-    help = "/bzpr (/bzpr) : 창 열기   /bzpr left|bottom|side : 탭 위치   /bzpr quick alt|ctrl|shift|off   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : 설정 초기화",
+    help = "/bzpr (/bzpr) : 창 열기 (게임 단축키와 같은 창)   /bzpr list|목록 : 도안 창   /bzpr left|bottom|side : 탭 위치   /bzpr quick alt|ctrl|shift|off   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : 설정 초기화",
     posSide = "탭을 창 오른쪽에 붙였습니다.",
     posLeft = "탭을 창 왼쪽에 붙였습니다.",
     posBottom = "탭을 창 아래에 붙였습니다.",
@@ -812,12 +812,12 @@ LOCALE_TABLES.es["findOnMapNoMF"] = "Sin BayzUI - Map Finder: un punto de ruta a
 LOCALE_TABLES.ru["findOnMapNoMF"] = "Без BayzUI - Map Finder: путевая точка к месту из источника или источник в чате."
 LOCALE_TABLES.zhCN["findOnMapNoMF"] = "没有 BayzUI - Map Finder 时：按来源中的坐标设置路径点，或在聊天中显示来源。"
 LOCALE_TABLES.zhTW["findOnMapNoMF"] = "沒有 BayzUI - Map Finder 時：依來源中的座標設定路徑點，或在聊天中顯示來源。"
-LOCALE_TABLES.de["help"] = "/bzpr : Fenster öffnen   /bzpr left|bottom|side : Reiterposition   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : Einstellungen zurücksetzen"
-LOCALE_TABLES.fr["help"] = "/bzpr : ouvrir la fenêtre   /bzpr left|bottom|side : position des onglets   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : réinitialiser"
-LOCALE_TABLES.es["help"] = "/bzpr : abrir ventana   /bzpr left|bottom|side : posición de pestañas   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : restablecer ajustes"
-LOCALE_TABLES.ru["help"] = "/bzpr : открыть окно   /bzpr left|bottom|side : положение вкладок   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : сброс настроек"
-LOCALE_TABLES.zhCN["help"] = "/bzpr：打开窗口   /bzpr left|bottom|side：标签位置   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset：重置设置"
-LOCALE_TABLES.zhTW["help"] = "/bzpr：開啟視窗   /bzpr left|bottom|side：分頁位置   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset：重置設定"
+LOCALE_TABLES.de["help"] = "/bzpr : Fenster öffnen   /bzpr list : Rezeptfenster   /bzpr left|bottom|side : Reiterposition   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : Einstellungen zurücksetzen"
+LOCALE_TABLES.fr["help"] = "/bzpr : ouvrir la fenêtre   /bzpr list : fenêtre des recettes   /bzpr left|bottom|side : position des onglets   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : réinitialiser"
+LOCALE_TABLES.es["help"] = "/bzpr : abrir ventana   /bzpr list : ventana de recetas   /bzpr left|bottom|side : posición de pestañas   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : restablecer ajustes"
+LOCALE_TABLES.ru["help"] = "/bzpr : открыть окно   /bzpr list : окно рецептов   /bzpr left|bottom|side : положение вкладок   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset : сброс настроек"
+LOCALE_TABLES.zhCN["help"] = "/bzpr：打开窗口   /bzpr list：配方窗口   /bzpr left|bottom|side：标签位置   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset：重置设置"
+LOCALE_TABLES.zhTW["help"] = "/bzpr：開啟視窗   /bzpr list：配方視窗   /bzpr left|bottom|side：分頁位置   /bzpr lang auto|ko|en|de|fr|es|ru|cn|tw   /bzpr reset：重置設定"
 
 LOCALE_TABLES.en["recipeLearned"] = "Learned"
 LOCALE_TABLES.ko["recipeLearned"] = "배움"

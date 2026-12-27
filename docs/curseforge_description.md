@@ -60,7 +60,8 @@ A recipe book for WoW Forever: **12 professions and all their recipes** (camping
 - `/bzshare on` / `off`, `/bzshare channel on` / `off`, `/bzshare status`
 
 ## Commands
-- `/bzpr` (`/apr`, `/제조법`, `/전문기술`) — open the recipe window
+- `/bzpr` (`/apr`, `/제조법`, `/전문기술`) — open the professions window (the same one the game key opens)
+- `/bzpr list` — recipe window on its own
 - `/bzpr level` — Level up window
 - `/bzpr config` — settings
 - `/bzpr left|bottom|side` — tab position
@@ -124,7 +125,8 @@ WoW Forever용 제조법 도감입니다. **12개 전문 기술의 모든 제조
 - `/bzshare on` / `off` (또는 `/공유`), `/bzshare channel on` / `off`, `/bzshare status`
 
 ## 명령어
-- `/bzpr` (`/apr`, `/제조법`, `/전문기술`) — 제조법 창 열기
+- `/bzpr` (`/apr`, `/제조법`, `/전문기술`) — 전문 기술 창 열기(게임 단축키와 같은 창)
+- `/bzpr list` (`목록`) — 제조법 창만 따로 열기
 - `/bzpr level` (`올리기`) — 전문 기술 올리기 창
 - `/bzpr config` (`설정`) — 설정창
 - `/bzpr left|bottom|side` — 탭 부착 위치

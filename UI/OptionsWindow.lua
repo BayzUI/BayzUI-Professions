@@ -73,6 +73,24 @@ local function openStandaloneRecipes()
     ns.ShowStandaloneSwitcher()
 end
 
+-- /bzpr 와 애드온 아이콘은 게임 단축키(K)와 같은 전문 기술 창을 연다. 게임이 막는 전투 중이나
+-- 게임패드 화면에서, 또는 게임 창이 열리지 않으면 도안 창을 따로 연다. (/bzpr list 는 늘 도안 창)
+local function openProfessions()
+    local win = ns.GetBrowserMainFrame()
+    local alone = win and win:IsShown() and not win.attached
+    local pad = ns.GamePad and ns.GamePad.IsActive and ns.GamePad.IsActive()
+    local toggle = rawget(_G, "ToggleProfessionsBook")
+    if not alone and not pad and type(toggle) == "function" and not (InCombatLockdown and InCombatLockdown()) then
+        local function shown()
+            local host = rawget(_G, "ProfessionsFrame")
+            return type(host) == "table" and host:IsShown() and true or false
+        end
+        local before = shown()
+        if pcall(toggle) and shown() ~= before then return end
+    end
+    openStandaloneRecipes()
+end
+
 local function liveStatusText()
     local count, ageStr = 0, nil
     local tdb = rawget(_G, "BayzUI_TooltipDB")
@@ -249,7 +267,7 @@ local function ensureWindow()
                                 text = function() return L.optOpenAltBoard or "Alt Cooldowns & Rested XP" end,
                                 run = function() if ns.ToggleAltCooldowns then ns.ToggleAltCooldowns() end end },
                             { kind = "action", key = "openBrowser",
-                                text = { "전문기술 도안 창 열기 (/bzpr)", "Open Recipe Browser (/bzpr)" },
+                                text = { "전문기술 도안 창 열기 (/bzpr list)", "Open Recipe Browser (/bzpr list)" },
                                 run = function() openStandaloneRecipes() end },
                             { kind = "action", key = "openLeveling",
                                 text = { "숙련도 올리기 안내 (/bzpr 올리기)", "Open Leveling Guide (/bzpr level)" },
@@ -327,9 +345,9 @@ function SettingsDialog.registerBlizzardSettings()
                     })
             end,
             openText = function() return (L.settings or "설정") .. " (/bzpr config)" end,
-            mainText = { "전문기술 도안 열기 (/bzpr)", "Open Recipes (/bzpr)" },
+            mainText = { "전문기술 창 열기 (/bzpr)", "Open Professions (/bzpr)" },
             onOpen = function() ns.ToggleSettings() end,
-            onMain = function() openStandaloneRecipes() end,
+            onMain = function() openProfessions() end,
             hint = function()
                 return panelText(ns.ACTIVE_LANG,
                     "채팅창에 /bzpr (도안 창) 또는 /bzpr config (설정)를 입력해도 열립니다.",
@@ -352,6 +370,10 @@ SLASH_BAYZUIPROFESSIONS1 = "/bzpr"
 SLASH_BAYZUIPROFESSIONS2 = "/apr"
 SLASH_BAYZUIPROFESSIONS3 = "/제조법"
 SLASH_BAYZUIPROFESSIONS4 = "/전문기술"
+function _G.BayzUI_Professions_OnAddonCompartmentClick(_, button)
+    if button == "RightButton" then ns.ToggleSettings() else openProfessions() end
+end
+
 SlashCmdList.BAYZUIPROFESSIONS = function(msg)
     msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if msg == "reset" then
@@ -409,6 +431,9 @@ SlashCmdList.BAYZUIPROFESSIONS = function(msg)
     elseif msg == "config" or msg == "settings" or msg == "설정" then
         ns.ToggleSettings()
         return
+    elseif msg == "list" or msg == "recipes" or msg == "목록" then
+        openStandaloneRecipes()
+        return
     elseif msg:match("^icon%s+%d+$") then
         local nodeEntry = tonumber(msg:match("%d+"))
         if nodeEntry >= 16 and nodeEntry <= 48 then
@@ -424,5 +449,5 @@ SlashCmdList.BAYZUIPROFESSIONS = function(msg)
         return
     end
 
-    openStandaloneRecipes()
+    openProfessions()
 end
