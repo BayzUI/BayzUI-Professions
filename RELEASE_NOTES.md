@@ -1,13 +1,15 @@
-# v1.0.9
+# v1.0.10
 
 ### 한국어
-- 수정: `/bzpr` 명령어와 애드온 아이콘이 게임 단축키와 같은 전문 기술 창을 엽니다. 전투 중이거나 게임패드를 쓸 때는 도안 창이 열립니다.
-- 추가: `/bzpr list`(`목록`)로 도안 창만 따로 열 수 있습니다.
-- 수정: 미니맵의 애드온 목록에서 눌러도 창이 열리지 않던 문제를 고쳤습니다.
-- 수정: 설정 화면의 명령어 안내를 8개 언어 모두 실제 동작에 맞췄습니다.
+- 추가: 장인의 계약서 창. 가진 계약서를 받는 곳별로 묶고, 물건이 다 모였는지 보여 주고, 가까운 곳부터 화살표로 차례대로 안내합니다. (/bzpr 계약서)
+- 추가: 아직 배우지 않은 제조법을 파는 상인이 가까이 있으면 알려 주고 지도에 표시합니다. 설정에서 끌 수 있습니다.
+- 변경: 부캐 쿨타임 창을 전문기술 창 옆 탭으로 옮겼고, ESC로 닫을 수 있습니다.
+- 수정: 전문기술 "올리기" 창이 열려 있는 동안 ESC를 비롯한 키보드 입력이 듣지 않던 문제를 고쳤습니다.
+- 수정: 잘못된 한국어 이름을 고치고, 아직 열리지 않은 곳의 제조법 정보를 정리했습니다.
 
 ### English
-- Fixed: `/bzpr` and the addon icon now open the same professions window as the game key. In combat or with a gamepad the recipe window opens instead.
-- Added: `/bzpr list` opens the recipe window on its own.
-- Fixed: clicking the addon in the minimap addon list did nothing.
-- Fixed: the command hint on the settings page now matches what the commands do, in all 8 languages.
+- Added: a Craftsman's Writs window. It groups the writs you hold by turn-in place, shows whether you have the goods, and points the arrow to each stop in order, nearest first. (/bzpr writ)
+- Added: an alert and a map mark when a vendor nearby sells a recipe you have not learned. You can turn it off in the options.
+- Changed: alt cooldowns moved to a tab beside the profession window, and Esc closes them.
+- Fixed: while the profession "Level up" window was open, Esc and every other key did nothing.
+- Fixed: corrected wrong Korean names and cleaned up recipe info for places that are not open yet.
