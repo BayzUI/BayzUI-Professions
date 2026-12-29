@@ -666,7 +666,7 @@ local PROFESSIONS = {
     { id = 186, icon = "Interface\\Icons\\Trade_Mining",           ko = "채광",      en = "Mining",         de = "Bergbau",          fr = "Minage",           es = "Minería",         ru = "Горное дело",    zhCN = "采矿",     zhTW = "採礦" },
     { id = 185, icon = "Interface\\Icons\\INV_Misc_Food_15",       ko = "요리",      en = "Cooking",        de = "Kochkunst",        fr = "Cuisine",          es = "Cocina",          ru = "Кулинария",      zhCN = "烹饪",     zhTW = "烹飪" },
     { id = 129, icon = "Interface\\Icons\\Spell_Holy_SealOfSacrifice", ko = "응급치료", en = "First Aid",    de = "Erste Hilfe",      fr = "Secourisme",       es = "Primeros auxilios",ru = "Первая помощь", zhCN = "急救",     zhTW = "急救" },
-    { id = 182, icon = "Interface\\Icons\\Trade_Herbalism",        ko = "약초 채집", en = "Herbalism",      de = "Kräuterkunde",     fr = "Herboristerie",    es = "Herboristería",   ru = "Травничество",   zhCN = "草药学",   zhTW = "草藥學" },
+    { id = 182, icon = "Interface\\Icons\\Trade_Herbalism",        ko = "약초채집", en = "Herbalism",      de = "Kräuterkunde",     fr = "Herboristerie",    es = "Herboristería",   ru = "Травничество",   zhCN = "草药学",   zhTW = "草藥學" },
     { id = 393, icon = "Interface\\Icons\\INV_Misc_Pelt_Wolf_01",  ko = "무두질",    en = "Skinning",       de = "Kürschnerei",      fr = "Dépeçage",         es = "Desuello",        ru = "Снятие шкур",    zhCN = "剥皮",     zhTW = "剝皮" },
     { id = 356, icon = "Interface\\Icons\\Trade_Fishing",          ko = "낚시",      en = "Fishing",        de = "Angeln",           fr = "Pêche",            es = "Pesca",           ru = "Рыбная ловля",   zhCN = "钓鱼",     zhTW = "釣魚" },
 }
@@ -696,7 +696,7 @@ function LocaleRegistry.resolveCatName(koName, enName)
     return enName or koName
 end
 
-local DEFAULTS = { collapsed = {}, onlyNew = false, cap = false, hideUnknownSource = false, standalonePos = nil, tabPos = "left", hideLearned = true, lang = "auto", canLearnOnly = false, searchAll = false, reagentTooltip = true, craftCostTooltip = true, vendorAhBadges = true, altCooldownAlert = true, hideOtherFaction = true, quickModifier = "ALT", favorites = {}, onlyFavorites = false, onlyProfit = false, onlyCurrency = false, onlyRep = false, craftQueue = {} }
+local DEFAULTS = { collapsed = {}, onlyNew = false, cap = false, hideUnknownSource = false, standalonePos = nil, tabPos = "left", hideLearned = true, lang = "auto", canLearnOnly = false, searchAll = false, reagentTooltip = true, craftCostTooltip = true, vendorAhBadges = true, altCooldownAlert = true, recipeVendors = true, hideOtherFaction = true, quickModifier = "ALT", favorites = {}, onlyFavorites = false, onlyProfit = false, onlyCurrency = false, onlyRep = false, craftQueue = {} }
 ns.DB = nil
 ns.GetSavedDatabase = function() return ns.DB end
 ns.GetActiveLocaleTable = function() return ns.L end
@@ -1204,7 +1204,7 @@ local currencyRewardText = {
     currencyUndermineTitan = {"In Demand - Titan Relics", "급구 · 티탄 유물"},
     currencyUndermineTitanBosses = {"Sunken Temple: Shade of Eranikus · Blackmaw Hold: Varrox Bleakhoof · Shaper's Terrace: Nanaya", "가라앉은 사원 에라니쿠스의 망령 · 검은턱 요새 바로크스 블리크후프 · 조형사의 테라스 나나야"},
     currencyUnderminePlague = {"In Demand - Plague Records", "급구 · 역병 기록"},
-    currencyUnderminePlagueBosses = {"Scholomance: Darkmaster Gandling · Stratholme: Baron Rivendare and Grand Crusader Dathrohan", "스칼로맨스 암흑스승 간들링 · 스트라솔름 남작 리븐데어와 최고십자군사령관 다스로한"},
+    currencyUnderminePlagueBosses = {"Scholomance: Darkmaster Gandling · Stratholme: Baron Rivendare and Grand Crusader Dathrohan", "스칼로맨스 암흑스승 간들링 · 스트라솔름 남작 리븐데어와 십자군 사령관 다스로한"},
     currencyUndermineCrate = {"Supply crate", "보급품 상자"},
     currencyUndermineIdol = {"Idols", "우상"},
     currencyUndermineTotem = {"Totems", "토템"},
@@ -1305,13 +1305,21 @@ LOCALE_TABLES.ru["repNeed"] = "Репутация"
 LOCALE_TABLES.zhCN["repNeed"] = "声望"
 LOCALE_TABLES.zhTW["repNeed"] = "聲望"
 LOCALE_TABLES.en["repMet"] = "reached"
+LOCALE_TABLES.en["repUnseen"] = "not confirmed"
 LOCALE_TABLES.ko["repMet"] = "달성"
+LOCALE_TABLES.ko["repUnseen"] = "미확인"
 LOCALE_TABLES.de["repMet"] = "erreicht"
+LOCALE_TABLES.de["repUnseen"] = "nicht bestätigt"
 LOCALE_TABLES.fr["repMet"] = "atteinte"
+LOCALE_TABLES.fr["repUnseen"] = "non confirmé"
 LOCALE_TABLES.es["repMet"] = "alcanzada"
+LOCALE_TABLES.es["repUnseen"] = "sin confirmar"
 LOCALE_TABLES.ru["repMet"] = "достигнута"
+LOCALE_TABLES.ru["repUnseen"] = "не подтверждено"
 LOCALE_TABLES.zhCN["repMet"] = "已达到"
+LOCALE_TABLES.zhCN["repUnseen"] = "未确认"
 LOCALE_TABLES.zhTW["repMet"] = "已達到"
+LOCALE_TABLES.zhTW["repUnseen"] = "未確認"
 LOCALE_TABLES.en["repNow"] = "now %s"
 LOCALE_TABLES.ko["repNow"] = "지금 %s"
 LOCALE_TABLES.de["repNow"] = "jetzt %s"
@@ -2082,6 +2090,16 @@ local cockpitAndActionText = {
         "全角色专业冷却与双倍经验",
         "全角色專業冷卻與雙倍經驗",
     },
+    altTabTip = {
+        "Alt Cooldowns & Rested XP\nShows profession cooldowns and rested XP of all your characters.",
+        "부캐 쿨타임 · 휴식 경험치\n모든 캐릭터의 전문기술 쿨타임과 휴식 경험치를 봅니다.",
+        "Twink-Abklingzeiten & Erholungs-EP\nZeigt Berufs-Abklingzeiten und Erholungs-EP aller deiner Charaktere.",
+        "Temps de recharge & XP de repos\nAffiche les temps de recharge de métier et l'XP de repos de tous vos personnages.",
+        "Reutilización y XP descansada\nMuestra las reutilizaciones de profesión y la XP descansada de todos tus personajes.",
+        "Кд профессий и бодрость\nПоказывает кд профессий и бодрость всех ваших персонажей.",
+        "小号冷却与双倍经验\n查看所有角色的专业冷却和双倍经验。",
+        "分身冷卻與雙倍經驗\n檢視所有角色的專業冷卻與雙倍經驗。",
+    },
     altReady = {
         "Ready!", "준비 완료!", "Bereit!", "Prêt !", "¡Listo!", "Готово!", "已就绪!", "已就緒!",
     },
@@ -2106,4 +2124,315 @@ for key, translations in pairs(cockpitAndActionText) do
     for idx, code in ipairs(queueLangOrder) do
         if translations[idx] then LOCALE_TABLES[code][key] = translations[idx] end
     end
+end
+
+local writText = {
+    optOpenWrits = {
+        "Open Craftsman's Writs (/bzpr writ)",
+        "장인의 계약서 창 열기 (/bzpr 계약서)",
+        "Handwerkeraufträge öffnen (/bzpr writ)",
+        "Ouvrir les commandes d'artisan (/bzpr writ)",
+        "Abrir encargos de artesano (/bzpr writ)",
+        "Открыть заказы ремесленника (/bzpr writ)",
+        "打开工匠文书 (/bzpr writ)",
+        "開啟工匠文書 (/bzpr writ)",
+    },
+    writTabTip = {
+        "Craftsman's Writs\nShows who takes each writ you hold and guides you in order.",
+        "장인의 계약서\n가진 계약서를 받는 곳별로 묶고 도는 순서를 안내합니다.",
+        "Handwerkeraufträge\nZeigt, wer deine Aufträge annimmt, und führt dich der Reihe nach hin.",
+        "Commandes d'artisan\nIndique qui prend chaque commande et vous guide dans l'ordre.",
+        "Encargos de artesano\nMuestra quién acepta cada encargo y te guía en orden.",
+        "Заказы ремесленника\nПоказывает, кто принимает заказы, и ведёт по порядку.",
+        "工匠文书\n按交付地点整理持有的文书，并按顺序引导。",
+        "工匠文書\n依交付地點整理持有的文書，並按順序引導。",
+    },
+    writTitle = {
+        "Craftsman's Writs",
+        "장인의 계약서",
+        "Handwerkeraufträge",
+        "Commandes d'artisan",
+        "Encargos de artesano",
+        "Заказы ремесленника",
+        "工匠文书",
+        "工匠文書",
+    },
+    writSummary = {
+        "Writs: %d  ·  Ready: %d  ·  Stops: %d",
+        "계약서 %d장  ·  지금 낼 수 있음 %d장  ·  갈 곳 %d곳",
+        "Aufträge: %d  ·  Bereit: %d  ·  Ziele: %d",
+        "Commandes : %d  ·  Prêtes : %d  ·  Étapes : %d",
+        "Encargos: %d  ·  Listos: %d  ·  Paradas: %d",
+        "Заказов: %d  ·  Готово: %d  ·  Остановок: %d",
+        "文书 %d  ·  可交付 %d  ·  地点 %d",
+        "文書 %d  ·  可交付 %d  ·  地點 %d",
+    },
+    writGo = {
+        "Hand in now, in this order",
+        "지금 낼 수 있는 곳 (도는 순서)",
+        "Jetzt abgeben, in dieser Reihenfolge",
+        "À rendre maintenant, dans cet ordre",
+        "Entregar ahora, en este orden",
+        "Можно сдать, по порядку",
+        "现在可交付（按顺序）",
+        "現在可交付（依順序）",
+    },
+    writShort = {
+        "Goods still missing",
+        "물건이 모자란 곳",
+        "Es fehlen noch Waren",
+        "Objets manquants",
+        "Faltan objetos",
+        "Не хватает предметов",
+        "物品不足",
+        "物品不足",
+    },
+    writUnknown = {
+        "Turn-in place not known yet",
+        "받는 곳이 아직 확인되지 않음",
+        "Abgabeort noch unbekannt",
+        "Lieu de remise encore inconnu",
+        "Lugar de entrega aún desconocido",
+        "Место сдачи пока неизвестно",
+        "交付地点尚未确认",
+        "交付地點尚未確認",
+    },
+    writUnknownTip = {
+        "Accept the writ's quest and check the quest log for the place.",
+        "계약서 퀘스트를 받은 뒤 퀘스트 목록에서 받는 곳을 확인하세요.",
+        "Nimm die Quest des Auftrags an und sieh im Questlog nach.",
+        "Acceptez la quête de la commande et consultez le journal.",
+        "Acepta la misión del encargo y mira el registro.",
+        "Примите задание заказа и посмотрите место в журнале.",
+        "接受文书任务后，请在任务日志中查看地点。",
+        "接受文書任務後，請在任務日誌中查看地點。",
+    },
+    writGoods = {
+        "Goods: %s %d/%d",
+        "필요한 물건: %s %d/%d",
+        "Waren: %s %d/%d",
+        "Objets : %s %d/%d",
+        "Objetos: %s %d/%d",
+        "Предметы: %s %d/%d",
+        "所需物品：%s %d/%d",
+        "所需物品：%s %d/%d",
+    },
+    writBank = {
+        "(%d in bank)",
+        "(은행에 %d개)",
+        "(%d auf der Bank)",
+        "(%d en banque)",
+        "(%d en el banco)",
+        "(в банке: %d)",
+        "（银行 %d）",
+        "（銀行 %d）",
+    },
+    writLevel = {
+        "From level %d",
+        "레벨 %d부터",
+        "Ab Stufe %d",
+        "Dès le niveau %d",
+        "Desde nivel %d",
+        "С %d уровня",
+        "需要等级 %d",
+        "需要等級 %d",
+    },
+    writClick = {
+        "Click: point the arrow here",
+        "클릭: 이곳으로 화살표 안내",
+        "Klick: Pfeil hierher",
+        "Clic : flèche vers ce lieu",
+        "Clic: flecha hasta aquí",
+        "Щелчок: стрелка сюда",
+        "点击：箭头指向此处",
+        "點擊：箭頭指向此處",
+    },
+    writStart = {
+        "Start Route Guide",
+        "순서 안내 시작",
+        "Route starten",
+        "Démarrer le guidage",
+        "Iniciar la guía",
+        "Начать маршрут",
+        "开始路线引导",
+        "開始路線引導",
+    },
+    writStop = {
+        "Stop Route Guide",
+        "순서 안내 중지",
+        "Route beenden",
+        "Arrêter le guidage",
+        "Detener la guía",
+        "Остановить маршрут",
+        "停止路线引导",
+        "停止路線引導",
+    },
+    writStartTip = {
+        "Points the arrow at the nearest stop and moves on after you hand in.",
+        "가까운 곳부터 화살표로 안내하고, 내고 나면 다음 곳으로 넘어갑니다.",
+        "Zeigt zum nächsten Ziel und nach der Abgabe weiter zum folgenden.",
+        "La flèche vise l'étape la plus proche, puis passe à la suivante après la remise.",
+        "La flecha apunta a la parada más cercana y sigue tras cada entrega.",
+        "Стрелка ведёт к ближайшей точке, а после сдачи к следующей.",
+        "箭头先指向最近的地点，交付后自动前往下一处。",
+        "箭頭先指向最近的地點，交付後自動前往下一處。",
+    },
+    writNext = {
+        "Next: %s (%s), writs to hand in: %d",
+        "다음: %s (%s), 낼 계약서 %d장",
+        "Weiter: %s (%s), Aufträge: %d",
+        "Suivant : %s (%s), commandes : %d",
+        "Siguiente: %s (%s), encargos: %d",
+        "Далее: %s (%s), заказов: %d",
+        "下一处：%s（%s），可交付文书 %d",
+        "下一處：%s（%s），可交付文書 %d",
+    },
+    writStopped = {
+        "Writ route guide stopped.",
+        "계약서 순서 안내를 멈췄습니다.",
+        "Auftragsroute beendet.",
+        "Guidage des commandes arrêté.",
+        "Guía de encargos detenida.",
+        "Маршрут заказов остановлен.",
+        "已停止文书路线引导。",
+        "已停止文書路線引導。",
+    },
+    writAllDone = {
+        "No more writs to hand in right now.",
+        "지금 낼 수 있는 계약서를 모두 냈습니다.",
+        "Derzeit keine weiteren Aufträge abzugeben.",
+        "Plus aucune commande à rendre pour le moment.",
+        "No quedan encargos por entregar ahora.",
+        "Сейчас больше нечего сдавать.",
+        "目前没有可交付的文书了。",
+        "目前沒有可交付的文書了。",
+    },
+    writNoneReady = {
+        "No writ can be handed in yet.",
+        "아직 낼 수 있는 계약서가 없습니다.",
+        "Noch kein Auftrag abgabebereit.",
+        "Aucune commande n'est prête.",
+        "Aún no hay encargos listos.",
+        "Пока нет готовых заказов.",
+        "还没有可交付的文书。",
+        "還沒有可交付的文書。",
+    },
+    writEmpty = {
+        "You hold no craftsman's writs.",
+        "가진 장인의 계약서가 없습니다.",
+        "Du hast keine Handwerkeraufträge.",
+        "Vous n'avez aucune commande d'artisan.",
+        "No tienes encargos de artesano.",
+        "У вас нет заказов ремесленника.",
+        "你没有工匠文书。",
+        "你沒有工匠文書。",
+    },
+    writPerson = {
+        "Turn-in NPC",
+        "계약서 받는 사람",
+        "Abgabe-NPC",
+        "PNJ de remise",
+        "PNJ de entrega",
+        "Приёмщик заказа",
+        "交付 NPC",
+        "交付 NPC",
+    },
+    writObject = {
+        "Turn-in object",
+        "계약서 내는 물체",
+        "Abgabeobjekt",
+        "Objet de remise",
+        "Objeto de entrega",
+        "Объект для сдачи",
+        "交付物件",
+        "交付物件",
+    },
+}
+local recipeVendorText = {
+    optRecipeVendors = {
+        "Tell me about sellers with recipes I can learn",
+        "배울 수 있는 조리법을 파는 상인 알림",
+        "Auf Händler mit erlernbaren Rezepten hinweisen",
+        "Signaler les marchands de recettes à apprendre",
+        "Avisar de vendedores con recetas que puedo aprender",
+        "Сообщать о торговцах с доступными рецептами",
+        "提醒出售可学配方的商人",
+        "提醒出售可學配方的商人",
+    },
+    optRecipeVendorsTip = {
+        "Writes one chat line when you enter a zone where someone sells a recipe you can learn now, and marks the seller on the map. Your profession window must have been opened once so your known recipes are saved.",
+        "지금 배울 수 있는 도안이나 조리법을 파는 상인이 있는 지역에 들어가면 채팅에 한 줄로 알리고 지도에 표시합니다. 배운 목록을 알 수 있도록 전문기술 창을 한 번은 열어야 합니다.",
+        "Meldet im Chat, wenn im betretenen Gebiet jemand ein jetzt erlernbares Rezept verkauft, und markiert den Händler auf der Karte. Das Berufsfenster muss einmal geöffnet worden sein.",
+        "Écrit une ligne quand un marchand de la zone vend une recette que vous pouvez apprendre, et le marque sur la carte. La fenêtre du métier doit avoir été ouverte une fois.",
+        "Escribe una línea cuando alguien de la zona vende una receta que ya puedes aprender y lo marca en el mapa. Debes haber abierto una vez la ventana de la profesión.",
+        "Пишет в чат, если в зоне продают рецепт, который вы уже можете изучить, и отмечает торговца на карте. Окно профессии нужно открыть хотя бы раз.",
+        "进入有商人出售你现在可学配方的区域时，在聊天中提示一行并在地图上标记。需要先打开过一次专业窗口。",
+        "進入有商人出售你現在可學配方的區域時，在聊天中提示一行並在地圖上標記。需要先開啟過一次專業視窗。",
+    },
+    recipeVendorNear = {
+        "Recipes you can learn are sold here: %s",
+        "배울 수 있는 도안을 파는 상인이 이 지역에 있습니다: %s",
+        "Hier gibt es erlernbare Rezepte: %s",
+        "Recettes à apprendre en vente ici : %s",
+        "Aquí venden recetas que puedes aprender: %s",
+        "Здесь продают доступные вам рецепты: %s",
+        "本区域有商人出售你可学的配方：%s",
+        "本區域有商人出售你可學的配方：%s",
+    },
+    recipeVendorEntry = {
+        "%s (%.1f, %.1f) %d",
+        "%s (%.1f, %.1f) %d개",
+        "%s (%.1f, %.1f) %d",
+        "%s (%.1f, %.1f) %d",
+        "%s (%.1f, %.1f) %d",
+        "%s (%.1f, %.1f) %d",
+        "%s (%.1f, %.1f) %d个",
+        "%s (%.1f, %.1f) %d個",
+    },
+    recipeVendorMore = {
+        "and %d more",
+        "외 %d곳",
+        "und %d weitere",
+        "et %d de plus",
+        "y %d más",
+        "и ещё %d",
+        "另有 %d 个",
+        "另有 %d 個",
+    },
+    recipeVendorTip = {
+        "Recipes you can learn now: %d",
+        "지금 배울 수 있는 도안: %d개",
+        "Jetzt erlernbare Rezepte: %d",
+        "Recettes à apprendre maintenant : %d",
+        "Recetas que puedes aprender ahora: %d",
+        "Можно изучить сейчас: %d",
+        "现在可学的配方：%d",
+        "現在可學的配方：%d",
+    },
+    recipeVendorClick = {
+        "Click: set waypoint",
+        "클릭: 웨이포인트 설정",
+        "Klick: Wegpunkt setzen",
+        "Clic : placer un repère",
+        "Clic: fijar punto de ruta",
+        "Щелчок: поставить метку",
+        "点击：设置路径点",
+        "點擊：設定路徑點",
+    },
+    recipeVendorMoreRecipes = {
+        "and %d more",
+        "외 %d개",
+        "und %d weitere",
+        "et %d de plus",
+        "y %d más",
+        "и ещё %d",
+        "另有 %d 个",
+        "另有 %d 個",
+    },
+}
+for key, translations in pairs(recipeVendorText) do
+    for idx, code in ipairs(queueLangOrder) do LOCALE_TABLES[code][key] = translations[idx] end
+end
+for key, translations in pairs(writText) do
+    for idx, code in ipairs(queueLangOrder) do LOCALE_TABLES[code][key] = translations[idx] end
 end

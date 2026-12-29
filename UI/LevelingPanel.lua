@@ -1954,6 +1954,8 @@ function Panel.Build()
         if self.capturing then Panel.StopKeyCapture(withModifiers(delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN")) end
     end)
     keyButton:EnableMouseWheel(false)
+    -- OnKeyDown을 달면 게임이 키보드 입력을 켠다. 꺼 두지 않으면 창이 떠 있는 동안 ESC를 비롯한 모든 키를 삼킨다.
+    keyButton:EnableKeyboard(false)
     keyButton:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(keyLabel(), unpack(Theme.accent))

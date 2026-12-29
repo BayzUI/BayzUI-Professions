@@ -251,8 +251,8 @@ function RecipeBrowserWindow.getRecipeSearchBlob(r)
         local parts = {
             (r[R_NAME_KO] or ""):lower(),
             (r[R_NAME_EN] or ""):lower(),
-            (r[R_SRC_KO] or ""):lower(),
-            (r[R_SRC_EN] or ""):lower(),
+            ns.OpenSourceText(r[R_SRC_KO]):lower(),
+            ns.OpenSourceText(r[R_SRC_EN]):lower(),
             tostring(r[R_SPELL] or ""),
             tostring(r[R_ITEM] or ""),
             tostring(r[ns.R_BOOK or 20] or ""),
@@ -403,6 +403,18 @@ function RecipeBrowserWindow.standingNow(faction)
     return nil
 end
 
+-- 이 평판 물건을 파는 상인을 아직 본 적이 없으면 true
+function RecipeBrowserWindow.isRepUnseen(r)
+    local D = _G.BayzUI_Data
+    local book = tonumber(r[ns.R_BOOK or 20]) or 0
+    if book <= 0 or type(D) ~= "table" or type(D.Routes) ~= "function" then return false end
+    local ok, open = pcall(D.Routes, book)
+    for _, route in ipairs(ok and type(open) == "table" and open or {}) do
+        if route.kind == "F" and route.unseen then return true end
+    end
+    return false
+end
+
 function RecipeBrowserWindow.repText(r)
     local need = r[ns.R_REP or 19]
     if type(need) ~= "table" or type(need[1]) ~= "number" then return nil end
@@ -410,6 +422,7 @@ function RecipeBrowserWindow.repText(r)
     local name = type(names) == "table" and ((ns.IS_KO and names[1] or names[2]) or names[1]) or ("#" .. need[1])
     local standing = tonumber(need[2]) or 3
     local text = "|cffA7B9C5" .. L.repNeed .. ":|r " .. name .. " - " .. RecipeBrowserWindow.standingName(standing)
+    if RecipeBrowserWindow.isRepUnseen(r) then text = text .. " |cff8398A6(" .. L.repUnseen .. ")|r" end
     local now = RecipeBrowserWindow.standingNow(need[1])
     if now then
         if now >= standing then
@@ -937,7 +950,7 @@ function RecipeBrowserWindow.availability(r)
     if not r then return nil end
     if RecipeBrowserWindow.isUnreleased(r) then return "unreleased" end
     if containsFlag(r, F_TRAINER) then return nil end
-    if (r[R_SRC_KO] or "") ~= "" or (r[R_SRC_EN] or "") ~= "" then return nil end
+    if ns.OpenSourceText(r[R_SRC_KO]) ~= "" or ns.OpenSourceText(r[R_SRC_EN]) ~= "" then return nil end
     local now = GetTime and GetTime() or 0
     local cached = availCache[r]
     if cached and now - cached.at < 60 then return cached.value end
@@ -2580,8 +2593,8 @@ local DUNGEON_TOKENS = {
 
 local function extractDungeonInfo(r)
     if not r then return nil, nil end
-    local srcKo = r[R_SRC_KO] or ""
-    local srcEn = r[R_SRC_EN] or ""
+    local srcKo = ns.OpenSourceText(r[R_SRC_KO])
+    local srcEn = ns.OpenSourceText(r[R_SRC_EN])
     local lowerEn = srcEn:lower()
     for _, d in ipairs(DUNGEON_TOKENS) do
         if (srcKo ~= "" and srcKo:find(d.ko, 1, true)) or (lowerEn ~= "" and lowerEn:find(d.en:lower(), 1, true)) then
@@ -4672,6 +4685,10 @@ function RecipeBrowserWindow.buildTab(findSequenceMatchIndex, hostFrame)
         ns.CurrencyPanel.Hide()
         if self.skillLine == -1 then
             ns.ToggleSettings()
+        elseif self.skillLine == -4 then
+            ns.ToggleWrits()
+        elseif self.skillLine == -5 then
+            if ns.ToggleAltCooldowns then ns.ToggleAltCooldowns() end
         elseif self.skillLine == -2 then
             if ns.ToggleLeveling then ns.ToggleLeveling() end
         elseif self.skillLine == 0 then
@@ -4702,6 +4719,10 @@ function RecipeBrowserWindow.buildTab(findSequenceMatchIndex, hostFrame)
             tipText = ns.LevelingText and ns.LevelingText("tabTip")
         elseif self.skillLine == -3 then
             tipText = L.currencyTabTip
+        elseif self.skillLine == -4 then
+            tipText = L.writTabTip
+        elseif self.skillLine == -5 then
+            tipText = L.altTabTip
         elseif self.skillLine == 0 then
             tipText = L.currentTip
         else
@@ -4808,6 +4829,8 @@ function ns.UpdateTabChecks()
         local onVal
         if tabWidget.skillLine == -1 then onVal = ns.settingsFrame and ns.settingsFrame:IsShown()
         elseif tabWidget.skillLine == -3 then onVal = currencyShown
+        elseif tabWidget.skillLine == -4 then onVal = ns.WritWindow and ns.WritWindow.IsShown()
+        elseif tabWidget.skillLine == -5 then onVal = ns.AltCooldowns and ns.AltCooldowns.IsShown()
         elseif tabWidget.skillLine == -2 then onVal = ns.LevelingPanel and ns.LevelingPanel.IsShown()
         elseif tabWidget.skillLine == 0 then onVal = shown and learnedMode else onVal = shown and not learnedMode and currentProf == tabWidget.skillLine end
         if tabWidget.SetChecked then tabWidget:SetChecked(onVal and true or false) end
@@ -4900,7 +4923,12 @@ function RecipeBrowserWindow.positionProfessionSideTabs()
         { id = 0, icon = "Interface\\Icons\\INV_Scroll_03" },
         { id = -2, icon = "Interface\\Icons\\Spell_ChargePositive" },
         { id = -3, icon = "Interface\\Icons\\INV_Misc_Coin_01" },
+        { id = -5, icon = "Interface\\Icons\\INV_Misc_PocketWatch_01" },
     }
+    -- only while the character holds a craftsman's writ
+    if ns.WritGuide and ns.WritGuide.Any() then
+        wanted[#wanted + 1] = { id = -4, icon = "Interface\\Icons\\INV_Misc_Note_01" }
+    end
     for _, anchorTarget in ipairs(PROFESSIONS) do
         if not learned[anchorTarget.id] and ns.Data[anchorTarget.id] then wanted[#wanted + 1] = anchorTarget end
     end

@@ -13,7 +13,7 @@ local RESTED_PER_SEC_INN = 5.0 / (8 * 3600)
 local RESTED_PER_SEC_OUT = RESTED_PER_SEC_INN * 0.25
 
 local KNOWN_CD_SPELLS = {
-    { id = 18560, ko = "달빛옷감",       en = "Mooncloth" },
+    { id = 18560, ko = "달빛 옷감",       en = "Mooncloth" },
     { id = 17187, ko = "변환: 아케이나이트", en = "Transmute: Arcanite" },
     { id = 1317279, ko = "변환: 군단석", en = "Transmute: Legionite" },
     { id = 11479, ko = "변환: 철 → 금",   en = "Transmute: Iron to Gold" },
@@ -336,6 +336,10 @@ local function ensureBoard()
         f.rows[i] = line
     end
     f:Hide()
+    if UISpecialFrames then UISpecialFrames[#UISpecialFrames + 1] = "BayzUIAltTimersFrame" end
+    local function tabs() if ns.UpdateTabChecks then ns.UpdateTabChecks() end end
+    f:SetScript("OnShow", tabs)
+    f:SetScript("OnHide", tabs)
     boardFrame = f
     return f
 end
@@ -379,6 +383,8 @@ function AltCD.ToggleBoard()
     f:Show()
     return true
 end
+
+function AltCD.IsShown() return boardFrame ~= nil and boardFrame:IsShown() and true or false end
 
 ns.ToggleAltCooldowns = AltCD.ToggleBoard
 

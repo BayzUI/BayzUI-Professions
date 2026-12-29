@@ -400,9 +400,20 @@ function RecipeCatalogIndex.hasOtherFaction(rowEntry)
     return bit.band(rowEntry[R_FLAGS], F_ALLIANCE) ~= 0
 end
 
+local function openText(text)
+    local D = _G.BayzUI_Data
+    if type(text) == "string" and text ~= "" and type(D) == "table" and type(D.OpenText) == "function" then
+        local ok, kept = pcall(D.OpenText, text)
+        if ok and type(kept) == "string" then return kept end
+    end
+    return text or ""
+end
+ns.OpenSourceText = openText
+
 function RecipeCatalogIndex.resolveRecipeSrc(rowEntry)
     local raw = (ns.IS_KO and rowEntry[R_SRC_KO] or rowEntry[R_SRC_EN])
     if not raw or raw == "" then raw = rowEntry[R_SRC_EN] or rowEntry[R_SRC_KO] or "" end
+    raw = openText(raw)
     if raw == "" or not raw:find("@", 1, true) then return raw end
     local mine = RecipeCatalogIndex.resolvePlayerFaction()
     local outputList = {}

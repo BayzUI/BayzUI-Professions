@@ -40,6 +40,8 @@ Libs\BayzUISettings\Settings.lua
 Data\RecipeData.lua
 Data\VendorPrices.lua
 Data\FavorCrates.lua
+Data\Writs.lua
+Data\RecipeVendors.lua
 Data\CurrencyRewards.lua
 Data\Corrections.lua
 Core\Init.lua
@@ -57,6 +59,9 @@ Modules\Crafting.lua
 Modules\Leveling.lua
 Modules\DarkmoonAuctions.lua
 Modules\Favor.lua
+Modules\Writs.lua
+Modules\RecipeVendors.lua
 UI\LevelingPanel.lua
+UI\WritWindow.lua
 UI\LanguageDropdown.lua
 UI\OptionsWindow.lua

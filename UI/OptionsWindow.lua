@@ -263,6 +263,14 @@ local function ensureWindow()
                                 text = function() return L.optAltCooldowns end,
                                 get = function() return ns.DB.altCooldownAlert ~= false end,
                                 set = function(v) ns.DB.altCooldownAlert = v and true or false end },
+                            { kind = "toggle", key = "recipeVendors",
+                                text = function() return L.optRecipeVendors end,
+                                tip = function() return L.optRecipeVendorsTip end,
+                                get = function() return ns.DB.recipeVendors ~= false end,
+                                set = function(v)
+                                    ns.DB.recipeVendors = v and true or false
+                                    if ns.RecipeVendorGuide then ns.RecipeVendorGuide.Refresh() end
+                                end },
                             { kind = "action", key = "openAltBoard", tone = "steel",
                                 text = function() return L.optOpenAltBoard or "Alt Cooldowns & Rested XP" end,
                                 run = function() if ns.ToggleAltCooldowns then ns.ToggleAltCooldowns() end end },
@@ -279,17 +287,22 @@ local function ensureWindow()
                                         ns.CurrencyPanel.Show("favor")
                                     end
                                 end },
+                            { kind = "action", key = "openWrits", tone = "steel",
+                                text = function() return L.optOpenWrits end,
+                                run = function() ns.ToggleWrits() end },
                             { kind = "action", key = "resetPos", tone = "steel",
                                 text = function() return L.resetSettings or RESET or "Reset" end,
                                 run = function(w)
                                     ns.DB.tabPos = "left"
                                     ns.DB.standalonePos = nil
                                     ns.DB.settingsPoint = nil
+                                    if ns.WritWindow then ns.WritWindow.ResetPlace() end
                                     ns.DB.iconSize = ns.DB.firstLayout and 32 or 30
                                     ns.DB.reagentTooltip = true
                                     ns.DB.craftCostTooltip = true
                                     ns.DB.vendorAhBadges = true
                                     ns.DB.altCooldownAlert = true
+                                    ns.DB.recipeVendors = true
                                     ns.DB.quickModifier = "ALT"
                                     if ns.UpdateQuickModifier then ns.UpdateQuickModifier() end
                                     if ns.GetBrowserMainFrame() and not ns.GetBrowserMainFrame().attached then
@@ -427,6 +440,9 @@ SlashCmdList.BAYZUIPROFESSIONS = function(msg)
         return
     elseif msg == "level" or msg == "lvl" or msg == "올리기" then
         if ns.ToggleLeveling then ns.ToggleLeveling() end
+        return
+    elseif msg == "writ" or msg == "writs" or msg == "계약서" then
+        ns.ToggleWrits()
         return
     elseif msg == "config" or msg == "settings" or msg == "설정" then
         ns.ToggleSettings()
