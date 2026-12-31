@@ -28,6 +28,11 @@ local KNOWN_CD_SPELLS = {
     { id = 17566, ko = "변환: 대지 → 생명", en = "Transmute: Earth to Life" },
 }
 
+-- These transmutes start the cooldown of each other. (Iron to Gold and Mithril to Truesilver have their own.)
+local SHARED = { [17187] = true, [1317279] = true }
+for id = 17559, 17566 do SHARED[id] = true end
+local SAME_TIME = 120
+
 local boardFrame = nil
 local loginAnnounced = false
 
@@ -61,10 +66,60 @@ local function isKo()
         or (ns.ACTIVE_LANG == nil and type(GetLocale) == "function" and GetLocale() == "koKR")
 end
 
+-- A spell's name as the game writes it, or ours when the game does not tell.
+local function spellLabel(id, known)
+    local cs = rawget(_G, "C_Spell")
+    if type(cs) == "table" and type(cs.GetSpellName) == "function" then
+        local ok, name = pcall(cs.GetSpellName, id)
+        name = ok and safeStr(name) or nil
+        if name then return name end
+    end
+    return known and (isKo() and known.ko or known.en) or nil
+end
+
+-- Every name one of the tracked spells has been saved under.
+local function idsByName()
+    local ids = {}
+    for _, sp in ipairs(KNOWN_CD_SPELLS) do
+        ids[sp.ko], ids[sp.en] = sp.id, sp.id
+        local name = spellLabel(sp.id)
+        if name then ids[name] = sp.id end
+    end
+    return ids
+end
+
+-- One entry for one spell: by its id where it is known, by the recipe's name otherwise.
+local function put(cooldowns, id, name, entry)
+    local have = id and cooldowns[id]
+    if id and name and cooldowns[name] then
+        local old = cooldowns[name]
+        cooldowns[name] = nil
+        if type(old) == "table" and (type(have) ~= "table" or (safeNum(old.updated) or 0) > (safeNum(have.updated) or 0)) then
+            have = old
+            cooldowns[id] = old
+        end
+    end
+    if entry then cooldowns[id or name] = entry end
+    return cooldowns[id or name]
+end
+
+local merged = nil
 local function store()
     if type(ns.DB) ~= "table" then return nil end
     if type(ns.DB.altTimers) ~= "table" then ns.DB.altTimers = {} end
-    return ns.DB.altTimers
+    local db = ns.DB.altTimers
+    if merged ~= db then
+        merged = db
+        local ids = idsByName()
+        for _, rec in pairs(db) do
+            if type(rec) == "table" and type(rec.cooldowns) == "table" then
+                for name, id in pairs(ids) do
+                    if rec.cooldowns[name] then put(rec.cooldowns, id, name) end
+                end
+            end
+        end
+    end
+    return db
 end
 
 local function currentCharKey()
@@ -89,6 +144,9 @@ local function myEntry()
     if type(rec.cooldowns) ~= "table" then rec.cooldowns = {} end
     local nm = type(UnitName) == "function" and safeStr(UnitName("player")) or nil
     if nm then rec.name = nm end
+    if ns.RecipeStatus and type(ns.RecipeStatus.surname) == "function" then
+        rec.surname = ns.RecipeStatus.surname() or rec.surname
+    end
     if type(UnitClass) == "function" then
         local ok, _, cFile = pcall(UnitClass, "player")
         if ok and safeStr(cFile) then rec.class = cFile end
@@ -148,7 +206,25 @@ function AltCD.ScanTradeSkillCooldowns()
     local rec = myEntry()
     if not rec then return 0 end
     local now = nowEpoch()
-    local found = 0
+    local found, ids = 0, idsByName()
+    local counted = {}
+
+    -- rem: seconds left, or nil when it is ready. What is ready on this character needs no telling later.
+    local function note(id, name, rem)
+        id = id or ids[name]
+        if rem then
+            put(rec.cooldowns, id, name, { name = name, readyAt = floor(now + rem), updated = now })
+            if not counted[id or name] then
+                counted[id or name] = true
+                found = found + 1
+            end
+        else
+            local have = put(rec.cooldowns, id, name)
+            if type(have) == "table" and not counted[id or name] then
+                have.readyAt, have.updated, have.told = min(safeNum(have.readyAt) or now, now), now, true
+            end
+        end
+    end
 
     if type(GetNumTradeSkills) == "function" and type(GetTradeSkillInfo) == "function" and type(GetTradeSkillCooldown) == "function" then
         local okN, n = pcall(GetNumTradeSkills)
@@ -159,13 +235,7 @@ function AltCD.ScanTradeSkillCooldowns()
             if skillName and skillType ~= "header" then
                 local okC, rem = pcall(GetTradeSkillCooldown, i)
                 rem = okC and safeNum(rem) or nil
-                if rem and rem >= MIN_TRACKED_CD then
-                    rec.cooldowns[skillName] = { name = skillName, readyAt = floor(now + rem), updated = now }
-                    found = found + 1
-                elseif rec.cooldowns[skillName] then
-                    rec.cooldowns[skillName].readyAt = now
-                    rec.cooldowns[skillName].updated = now
-                end
+                note(nil, skillName, rem and rem >= MIN_TRACKED_CD and rem or nil)
             end
         end
     elseif type(rawget(_G, "C_TradeSkillUI")) == "table" then
@@ -180,15 +250,7 @@ function AltCD.ScanTradeSkillCooldowns()
                         rem = okC and safeNum(rem) or nil
                         local info = type(cts.GetRecipeInfo) == "function" and select(2, pcall(cts.GetRecipeInfo, rid)) or nil
                         local rName = type(info) == "table" and safeStr(info.name) or nil
-                        if rName then
-                            if rem and rem >= MIN_TRACKED_CD then
-                                rec.cooldowns[rName] = { name = rName, readyAt = floor(now + rem), updated = now }
-                                found = found + 1
-                            elseif rec.cooldowns[rName] then
-                                rec.cooldowns[rName].readyAt = now
-                                rec.cooldowns[rName].updated = now
-                            end
-                        end
+                        if rName then note(rid, rName, rem and rem >= MIN_TRACKED_CD and rem or nil) end
                     end
                 end
             end
@@ -200,16 +262,12 @@ function AltCD.ScanTradeSkillCooldowns()
         for _, sp in ipairs(KNOWN_CD_SPELLS) do
             if isSpellKnownSafe(sp.id) then
                 local start, dur = spellCooldownSafe(sp.id)
-                local label = isKo() and sp.ko or sp.en
+                local label = spellLabel(sp.id, sp)
                 if dur and dur >= MIN_TRACKED_CD and start and start > 0 then
                     local rem = max(0, (start + dur) - gt)
-                    if rem >= 1 then
-                        rec.cooldowns[label] = { name = label, readyAt = floor(now + rem), updated = now }
-                        found = found + 1
-                    end
-                elseif rec.cooldowns[label] then
-                    rec.cooldowns[label].readyAt = now
-                    rec.cooldowns[label].updated = now
+                    if rem >= 1 then note(sp.id, label, rem) end
+                else
+                    note(sp.id, label, nil)
                 end
             end
         end
@@ -248,11 +306,24 @@ function AltCD.BuildRows(now)
     for key, rec in pairs(db) do
         if type(rec) == "table" then
             local restedPct, isMax = AltCD.ProjectRestedPct(rec, now)
-            local cds, readyCount = {}, 0
-            for _, cd in pairs(type(rec.cooldowns) == "table" and rec.cooldowns or {}) do
+            local cds, readyCount, newCount = {}, 0, 0
+            local shared, sharedNew = {}, {}
+            local function first(id, at, times)
+                if not SHARED[id] then return true end
+                for i = 1, #times do
+                    if at - times[i] <= SAME_TIME and times[i] - at <= SAME_TIME then return false end
+                end
+                times[#times + 1] = at
+                return true
+            end
+            for id, cd in pairs(type(rec.cooldowns) == "table" and rec.cooldowns or {}) do
                 if type(cd) == "table" and safeStr(cd.name) then
                     local left = max(0, (safeNum(cd.readyAt) or 0) - now)
-                    if left <= 0 then readyCount = readyCount + 1 end
+                    if left <= 0 then
+                        local at = safeNum(cd.readyAt) or 0
+                        if first(id, at, shared) then readyCount = readyCount + 1 end
+                        if not cd.told and first(id, at, sharedNew) then newCount = newCount + 1 end
+                    end
                     cds[#cds + 1] = { name = cd.name, left = left, ready = (left <= 0) }
                 end
             end
@@ -263,13 +334,15 @@ function AltCD.BuildRows(now)
             end)
             rows[#rows + 1] = {
                 key = key,
-                name = safeStr(rec.name) or key:gsub("%s*%-[^%-]*$", ""),
+                name = ns.RecipeStatus and type(ns.RecipeStatus.fullName) == "function"
+                    and safeStr(ns.RecipeStatus.fullName(rec)) or safeStr(rec.name) or key:gsub("%s*%-[^%-]*$", ""),
                 class = safeStr(rec.class),
                 level = safeNum(rec.level) or 1,
                 isMax = isMax,
                 restedPct = restedPct,
                 cooldowns = cds,
                 readyCount = readyCount,
+                newCount = newCount,
                 isSelf = (key == me),
             }
         end
@@ -288,13 +361,23 @@ function AltCD.ReadySummaryText(now)
     local rows = AltCD.BuildRows(now)
     local readyAlts = {}
     for _, r in ipairs(rows) do
-        if not r.isSelf and r.readyCount > 0 then
-            readyAlts[#readyAlts + 1] = format("%s(%d)", r.name, r.readyCount)
+        if not r.isSelf and r.newCount > 0 then
+            readyAlts[#readyAlts + 1] = format("%s(%d)", r.name, r.newCount)
         end
     end
     if #readyAlts == 0 then return nil end
     local fmt = (ns.L and ns.L.altLoginReadyFmt) or (isKo() and "부캐 전문기술 쿨타임 완료: %s" or "Alt profession cooldowns ready: %s")
     return format(fmt, concat(readyAlts, ", "))
+end
+
+-- What the login line has told once is not told again until it was used again. The board still shows it.
+function AltCD.MarkTold(now)
+    now = now or nowEpoch()
+    for _, rec in pairs(store() or {}) do
+        for _, cd in pairs(type(rec) == "table" and type(rec.cooldowns) == "table" and rec.cooldowns or {}) do
+            if type(cd) == "table" and (safeNum(cd.readyAt) or 0) <= now then cd.told = true end
+        end
+    end
 end
 
 local function ensureBoard()
@@ -408,6 +491,7 @@ if evFrame then
                 local msg = AltCD.ReadySummaryText()
                 if msg and DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
                     DEFAULT_CHAT_FRAME:AddMessage("|cff6eb8ffBayzUI - Professions|r " .. msg)
+                    AltCD.MarkTold()
                 end
             end
         elseif ev == "PLAYER_LOGOUT" then

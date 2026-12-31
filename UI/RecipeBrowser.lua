@@ -611,8 +611,11 @@ function RecipeBrowserWindow.renderVisibleRecipeRows()
     local maxOffset = math.max(0, #listEntries - visible)
     if scrollOffset > maxOffset then scrollOffset = maxOffset end
     if scrollOffset < 0 then scrollOffset = 0 end
+    -- a shorter list moves the slider by itself: that move is not the player's
+    panelFrameEntry.slider.syncing = true
     panelFrameEntry.slider:SetMinMaxValues(0, maxOffset)
     panelFrameEntry.slider:SetValue(scrollOffset)
+    panelFrameEntry.slider.syncing = nil
     panelFrameEntry.slider:SetShown(maxOffset > 0)
     for index = 1, NUM_ROWS do
         local rowWidget = panelFrameEntry.rows[index]
@@ -699,6 +702,11 @@ function RecipeBrowserWindow.refreshActiveView()
         wipe(searchBlobs)
     end
     RecipeBrowserWindow.rebuildFilteredRecipeEntries()
+    if activeView == "queue" then
+        -- the recipe list and its card stay hidden behind the craft queue
+        RecipeBrowserWindow.refreshQueueView()
+        return
+    end
     RecipeBrowserWindow.renderVisibleRecipeRows()
     refreshKPIStrip()
     refreshDetail()
@@ -4123,7 +4131,8 @@ function RecipeBrowserWindow.buildProfessionBrowserWindow()
     if ns.Skin and ns.Skin.Scroll then ns.Skin.Scroll(trackTex, thumbTex) end
     sliderWidget:SetValueStep(1)
     sliderWidget:SetObeyStepOnDrag(true)
-    sliderWidget:SetScript("OnValueChanged", function(_, v)
+    sliderWidget:SetScript("OnValueChanged", function(self, v)
+        if self.syncing then return end
         v = math.floor(v + 0.5)
         if v ~= scrollOffset then scrollOffset = v; RecipeBrowserWindow.renderVisibleRecipeRows() end
     end)

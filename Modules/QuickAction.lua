@@ -663,9 +663,9 @@ function QuickActionButton:UpdateAttributeDriver()
         QuickCraftAdvisor.enqueuePostCombatCall(RegisterAttributeDriver, self, "visibility", "hide")
         QuickCraftAdvisor.resolveDeferMethod(self, "Hide")
     elseif mod == "CTRL" then
-        QuickCraftAdvisor.enqueuePostCombatCall(RegisterAttributeDriver, self, "visibility", "[mod:alt,mod:ctrl] show; hide")
+        QuickCraftAdvisor.enqueuePostCombatCall(RegisterAttributeDriver, self, "visibility", "[mod:ctrl] show; hide")
     elseif mod == "SHIFT" then
-        QuickCraftAdvisor.enqueuePostCombatCall(RegisterAttributeDriver, self, "visibility", "[mod:alt,mod:shift] show; hide")
+        QuickCraftAdvisor.enqueuePostCombatCall(RegisterAttributeDriver, self, "visibility", "[mod:shift] show; hide")
     else
         QuickCraftAdvisor.enqueuePostCombatCall(RegisterAttributeDriver, self, "visibility", "[mod:alt] show; hide")
     end
@@ -681,13 +681,10 @@ QuickActionButton:HookScript("OnAttributeChanged", function(self, name, value)
         if InCombatLockdown and InCombatLockdown() then return end
         local mod = QuickCraftAdvisor.resolveModifierSetting()
         local actionType = name:gsub("macrotext", "macro")
-        if mod == "CTRL" then
-            self:SetAttribute("alt-ctrl-type1", actionType)
-        elseif mod == "SHIFT" then
-            self:SetAttribute("alt-shift-type1", actionType)
-        elseif mod == "ALT" then
-            self:SetAttribute("alt-type1", actionType)
-        end
+        -- Same single key as hasModifierActive; the other two are cleared after a settings change.
+        self:SetAttribute("ctrl-type1", mod == "CTRL" and actionType or nil)
+        self:SetAttribute("shift-type1", mod == "SHIFT" and actionType or nil)
+        self:SetAttribute("alt-type1", mod == "ALT" and actionType or nil)
     end
 end)
 

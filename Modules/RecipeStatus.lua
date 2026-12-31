@@ -62,20 +62,53 @@ function RecipeStatus.realmName()
     return found or ""
 end
 
-local playerKey
+function RecipeStatus.surname()
+    if not UnitName then return nil end
+    local _, surname = UnitName("player")
+    surname = plainText(surname)
+    return surname ~= plainText(GetRealmName and GetRealmName()) and surname or nil
+end
+
+local function moveKey(fromKey, toKey)
+    if fromKey == toKey then return end
+    local db = RecipeStatus.knownDB()
+    if db and type(db[fromKey]) == "table" then RecipeStatus.mergeRecord(db, fromKey, toKey) end
+    local timers = ns.DB and ns.DB.altTimers
+    if type(timers) == "table" and type(timers[fromKey]) == "table" then
+        if type(timers[toKey]) ~= "table" then timers[toKey] = timers[fromKey] end
+        timers[fromKey] = nil
+    end
+end
+
+-- Characters are told apart by first name and surname. Records of older versions knew the first name only, so two
+-- characters shared one: it goes to the character that was seen last with it, the other one starts a new record.
+local playerKey, playerKeyFor
 function RecipeStatus.playerKey()
-    if playerKey then return playerKey end
-    local name = UnitName and UnitName("player")
-    if type(name) ~= "string" or isSecret(name) or name == "" then return nil end
-    local realm = RecipeStatus.realmName()
-    playerKey = name .. "-" .. realm
+    local name = plainText(UnitName and UnitName("player"))
+    if not name then return playerKey end
+    local surname, realm = RecipeStatus.surname(), RecipeStatus.realmName()
+    local full = surname and (name .. " " .. surname) or name
+    local key = full .. "-" .. realm
+    if playerKeyFor == key then return playerKey end
+    playerKey, playerKeyFor = key, key
 
     local db = RecipeStatus.knownDB()
-    local empty = name .. "-"
-    if db and realm ~= "" and type(db[empty]) == "table" then
-        RecipeStatus.mergeRecord(db, empty, playerKey)
+    if not db then return key end
+    local guid = plainText(UnitGUID and UnitGUID("player"))
+    for _, old in ipairs({ name .. "-" .. realm, name .. "-", full .. "-" }) do
+        local rec = db[old]
+        if type(rec) == "table" then
+            local theirs = plainText(rec.surname)
+            if rec.guid ~= nil and guid and rec.guid ~= guid then
+                if theirs then moveKey(old, name .. " " .. theirs .. old:sub(#name + 1)) end
+            elseif rec.guid ~= nil or theirs == nil or theirs == surname then
+                moveKey(old, key)
+            end
+        elseif old ~= key and ns.DB and type(ns.DB.altTimers) == "table" and ns.DB.altTimers[old] then
+            moveKey(old, key)
+        end
     end
-    return playerKey
+    return key
 end
 
 function RecipeStatus.mergeRecord(db, fromKey, toKey)
@@ -123,12 +156,7 @@ function RecipeStatus.myRecord()
     local guid = UnitGUID and UnitGUID("player")
     if type(guid) == "string" and not isSecret(guid) then rec.guid = guid end
 
-    if UnitName then
-        local _, surname = UnitName("player")
-        if type(surname) == "string" and not isSecret(surname) and surname ~= "" and surname ~= rec.realm then
-            rec.surname = surname
-        end
-    end
+    rec.surname = RecipeStatus.surname() or rec.surname
     if UnitClass then local _, class = UnitClass("player"); rec.class = class or rec.class end
     if type(rec.profs) ~= "table" then rec.profs = {} end
     return rec
@@ -271,13 +299,15 @@ end
 
 local CLASS_COLORS = _G.RAID_CLASS_COLORS
 
+function RecipeStatus.fullName(rec)
+    if not (rec.name and type(rec.surname) == "string" and rec.surname ~= "") then return rec.name end
+    local consts = Constants and Constants.CharacterNameSeparatorConsts
+    local sep = consts and consts.CHARACTERNAME_SURNAME_SEPARATOR
+    return rec.name .. ((type(sep) == "string" and not isSecret(sep) and sep ~= "") and sep or " ") .. rec.surname
+end
+
 local function charLabel(rec, key)
-    local label = rec.name or key
-    if rec.name and type(rec.surname) == "string" and rec.surname ~= "" then
-        local consts = Constants and Constants.CharacterNameSeparatorConsts
-        local sep = consts and consts.CHARACTERNAME_SURNAME_SEPARATOR
-        label = rec.name .. ((type(sep) == "string" and not isSecret(sep) and sep ~= "") and sep or " ") .. rec.surname
-    end
+    local label = RecipeStatus.fullName(rec) or key
     if plainText(rec.realm) and rec.realm ~= RecipeStatus.realmName() then label = label .. "-" .. rec.realm end
     local color = CLASS_COLORS and rec.class and CLASS_COLORS[rec.class]
     if color and color.colorStr then return "|c" .. color.colorStr .. label .. "|r" end
