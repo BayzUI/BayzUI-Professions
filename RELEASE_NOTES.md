@@ -1,15 +1,17 @@
-# v1.0.10
+# v1.0.11
 
 ### 한국어
-- 추가: 장인의 계약서 창. 가진 계약서를 받는 곳별로 묶고, 물건이 다 모였는지 보여 주고, 가까운 곳부터 화살표로 차례대로 안내합니다. (/bzpr 계약서)
-- 추가: 아직 배우지 않은 제조법을 파는 상인이 가까이 있으면 알려 주고 지도에 표시합니다. 설정에서 끌 수 있습니다.
-- 변경: 부캐 쿨타임 창을 전문기술 창 옆 탭으로 옮겼고, ESC로 닫을 수 있습니다.
-- 수정: 전문기술 "올리기" 창이 열려 있는 동안 ESC를 비롯한 키보드 입력이 듣지 않던 문제를 고쳤습니다.
-- 수정: 잘못된 한국어 이름을 고치고, 아직 열리지 않은 곳의 제조법 정보를 정리했습니다.
+- 수정: 이름이 같고 성이 다른 캐릭터의 제조법과 재사용 대기시간 기록이 섞이던 문제를 고쳤습니다.
+- 수정: 재사용 대기시간이 같은 변환이 여러 번 세어지던 문제를 고쳤습니다. 접속 알림도 한 번만 나옵니다.
+- 수정: 빠른 작업 키를 Ctrl이나 Shift로 바꾸면 작동하지 않던 문제를 고쳤습니다.
+- 수정: 제조법 정보가 제작 대기열을 가리던 문제를 고쳤습니다.
+- 수정: 새로 검색하면 목록이 맨 위부터 보입니다.
+- 데이터: 화산 심장부 제조법의 잘못된 획득처를 정리했습니다.
 
 ### English
-- Added: a Craftsman's Writs window. It groups the writs you hold by turn-in place, shows whether you have the goods, and points the arrow to each stop in order, nearest first. (/bzpr writ)
-- Added: an alert and a map mark when a vendor nearby sells a recipe you have not learned. You can turn it off in the options.
-- Changed: alt cooldowns moved to a tab beside the profession window, and Esc closes them.
-- Fixed: while the profession "Level up" window was open, Esc and every other key did nothing.
-- Fixed: corrected wrong Korean names and cleaned up recipe info for places that are not open yet.
+- Fixed: recipes and cooldowns of characters with the same first name and different surnames were mixed up.
+- Fixed: transmutes that share a cooldown were counted several times. The login message also appears only once.
+- Fixed: the quick action key did not work when set to Ctrl or Shift.
+- Fixed: recipe details covered the craft queue.
+- Fixed: a new search starts at the top of the list.
+- Data: corrected the sources of Molten Core recipes.
